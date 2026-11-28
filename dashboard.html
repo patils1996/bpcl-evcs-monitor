@@ -121,6 +121,27 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
 .seg button+button{border-left:1px solid var(--bd)}
 .seg button.active{background:var(--o);color:#fff}
 .count{color:var(--ink2);font-size:13px;margin-left:auto}
+.site-pick{position:relative;flex:1;min-width:300px}
+.site-pick-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border:1px solid var(--bd);border-radius:10px;background:#fff;cursor:pointer;text-align:left;min-height:40px}
+.site-pick-btn:hover,.site-pick-btn[aria-expanded="true"]{border-color:var(--o);outline:2px solid var(--o-bd)}
+.site-pick-val{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:500}
+.site-pick-val.placeholder{color:var(--mut);font-weight:400}
+.site-pick-actions{display:flex;align-items:center;gap:6px;flex:none;color:var(--ink2)}
+.site-pick-clr{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:999px;font-size:12px;background:#f1f0ee;color:var(--ink2)}
+.site-pick-clr:hover{background:var(--r-bg);color:var(--r)}
+.site-pick-drop{position:absolute;top:calc(100% + 6px);left:0;right:0;background:#fff;border:1px solid var(--bd);border-radius:12px;box-shadow:0 14px 34px rgba(15,23,42,.14);z-index:40;overflow:hidden}
+.site-pick-search-wrap{padding:10px;border-bottom:1px solid #f1f0ee;background:#fafaf9}
+.site-pick-search-wrap input{width:100%;min-width:0!important;flex:none!important;padding:8px 11px;border:1px solid var(--bd);border-radius:8px;background:#fff}
+.site-pick-list{max-height:320px;overflow-y:auto;padding:6px}
+.site-opt{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer}
+.site-opt:hover,.site-opt.hi{background:var(--o-bg)}
+.site-opt.sel{background:var(--o-bg);box-shadow:inset 2px 0 0 var(--o)}
+.site-opt .dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--mut)}
+.site-opt .dot.on{background:var(--g)}.site-opt .dot.off{background:var(--r)}
+.site-opt-main{min-width:0;flex:1}
+.site-opt-main b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.site-opt-main small{display:block;color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.site-opt-meta{font-size:11.5px;font-weight:600;white-space:nowrap}
 
 /* history */
 .hist-head{display:grid;grid-template-columns:1.4fr repeat(4,1fr);gap:16px;margin-bottom:16px}
@@ -235,8 +256,21 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
       <div class="top"><div><h1>Chargers History</h1><p>Hourly log of when each charger came online and went offline</p></div>
         <button class="btn pri" id="exportHist">⬇ Export Excel</button></div>
       <div class="filters">
-        <input list="chargerList" id="hCharger" placeholder="All chargers – or type a station / OCPP ID" style="min-width:340px;flex:1">
-        <datalist id="chargerList"></datalist>
+        <div class="site-pick" id="hPick">
+          <button type="button" class="site-pick-btn" id="hPickBtn" aria-expanded="false">
+            <span class="site-pick-val placeholder" id="hPickVal">All chargers – search or select a site</span>
+            <span class="site-pick-actions">
+              <span class="site-pick-clr hidden" id="hPickClr" title="Show all chargers">✕</span>
+              <span style="font-size:12px">▾</span>
+            </span>
+          </button>
+          <div class="site-pick-drop hidden" id="hPickDrop">
+            <div class="site-pick-search-wrap">
+              <input type="search" id="hPickSearch" placeholder="Type station name, OCPP ID, BL code, city, EO, SO…">
+            </div>
+            <div class="site-pick-list" id="hPickList"></div>
+          </div>
+        </div>
         <div class="seg" id="hRange">
           <button data-d="1">24 h</button><button data-d="3">3 days</button><button data-d="7" class="active">7 days</button><button data-d="30">30 days</button><button data-d="90">90 days</button>
         </div>
@@ -323,7 +357,7 @@ const qs = new URLSearchParams(location.search);
 const API = (qs.get('api') || API_URL).trim();
 const DEMO = qs.get('demo') === '1';
 
-const S = { data: null, days: 7, page: 'dashboard', charts: {}, histTab: 'log' };
+const S = { data: null, days: 7, page: 'dashboard', charts: {}, histTab: 'log', selectedOcpp: '', pickIdx: -1 };
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pct = (a, b) => b ? Math.round(a / b * 1000) / 10 : 0;
@@ -460,7 +494,8 @@ function fillFilters() {
   set('fCity', 'All cities', uniq(ch.map(c => c.city)));
   set('sEo', 'All EOs', uniq(ch.map(c => c.eo)));
   set('sType', 'All types', uniq(ch.map(c => c.type)));
-  $('chargerList').innerHTML = ch.map(c => `<option value="${esc(c.station)} · ${esc(c.ocpp)}">`).join('');
+  updatePickLabel();
+  if (!$('hPickDrop').classList.contains('hidden')) renderSiteOptions();
 }
 
 function renderDashboard() {
@@ -481,7 +516,7 @@ function renderDashboard() {
   $('cardOn').onclick = () => openStatusFilter({ status: 'Online' });
   $('cardOff').onclick = () => openStatusFilter({ status: 'Offline' });
   $('cardPct').onclick = () => {
-    $('hCharger').value = ''; $('hEo').value = ''; go('history'); renderHistory();
+    $('hEo').value = ''; go('history'); setHistoryCharger('');
     document.querySelector("#hAllTabs button[data-t='matrix']")?.click();
   };
   $('cardFame').onclick = () => openStatusFilter({ type: fameType });
@@ -606,11 +641,60 @@ function renderStatus() {
 
 /* ---------------- history ---------------- */
 function selectedCharger() {
-  const v = $('hCharger').value.trim().toLowerCase();
-  if (!v) return null;
-  return S.data.chargers.find(c => `${c.station} · ${c.ocpp}`.toLowerCase() === v)
-      || S.data.chargers.find(c => c.ocpp.toLowerCase() === v)
-      || S.data.chargers.find(c => (c.station + ' ' + c.ocpp + ' ' + c.name).toLowerCase().includes(v)) || null;
+  if (!S.selectedOcpp || !S.data) return null;
+  return S.data.chargers.find(c => c.ocpp === S.selectedOcpp) || null;
+}
+function updatePickLabel() {
+  const c = selectedCharger(), val = $('hPickVal'), clr = $('hPickClr');
+  if (c) {
+    val.classList.remove('placeholder');
+    val.innerHTML = `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;flex:none;background:${c.on ? 'var(--g)' : 'var(--r)'}"></span><span style="overflow:hidden;text-overflow:ellipsis">${esc(c.station)} · <span class="muted">${esc(c.ocpp)}</span></span>`;
+    clr.classList.remove('hidden');
+  } else {
+    val.classList.add('placeholder');
+    val.textContent = 'All chargers – search or select a site';
+    clr.classList.add('hidden');
+  }
+}
+function setHistoryCharger(ocpp) {
+  S.selectedOcpp = ocpp || '';
+  updatePickLabel();
+  closeSitePick();
+  renderHistory();
+}
+function renderSiteOptions() {
+  if (!S.data) return;
+  const q = $('hPickSearch').value.trim().toLowerCase();
+  const list = S.data.chargers.slice().sort((a, b) => a.station.localeCompare(b.station)).filter(c =>
+    !q || [c.station, c.name, c.ocpp, c.bl_code, c.city, c.eo, c.so, c.on ? 'online' : 'offline'].join(' ').toLowerCase().includes(q)
+  );
+  const allItem = !q ? `<div class="site-opt ${!S.selectedOcpp ? 'sel' : ''}" data-ocpp=""><span class="dot"></span><div class="site-opt-main"><b>All chargers (overview)</b><small>${S.data.chargers.length} sites · status log, grid &amp; hourly snapshot</small></div></div>` : '';
+  const items = list.map(c =>
+    `<div class="site-opt ${S.selectedOcpp === c.ocpp ? 'sel' : ''}" data-ocpp="${esc(c.ocpp)}">` +
+    `<span class="dot ${c.on ? 'on' : 'off'}"></span>` +
+    `<div class="site-opt-main"><b>${esc(c.station)}</b><small>${esc(c.ocpp)} · ${esc(c.city)} · ${esc(c.eo)} / ${esc(c.so)}${c.bl_code ? ' · BL ' + esc(c.bl_code) : ''}</small></div>` +
+    `<span class="site-opt-meta" style="color:${c.on ? 'var(--g)' : 'var(--r)'}">${c.on ? 'Online' : 'Offline'}</span></div>`
+  ).join('');
+  $('hPickList').innerHTML = allItem + (items || '<div class="empty" style="padding:18px">No matching site found.</div>');
+  const opts = [...$('hPickList').querySelectorAll('.site-opt[data-ocpp]')];
+  if (S.pickIdx >= 0 && S.pickIdx < opts.length) opts[S.pickIdx].classList.add('hi');
+  opts.forEach(el => {
+    el.onclick = () => setHistoryCharger(el.dataset.ocpp);
+  });
+}
+function openSitePick() {
+  if ($('hPickDrop').classList.contains('hidden')) {
+    $('hPickDrop').classList.remove('hidden');
+    $('hPickBtn').setAttribute('aria-expanded', 'true');
+    $('hPickSearch').value = '';
+    S.pickIdx = -1;
+    renderSiteOptions();
+    setTimeout(() => $('hPickSearch').focus(), 0);
+  }
+}
+function closeSitePick() {
+  $('hPickDrop').classList.add('hidden');
+  $('hPickBtn').setAttribute('aria-expanded', 'false');
 }
 function renderHistory() {
   const c = selectedCharger();
@@ -717,9 +801,8 @@ function renderSnap() {
 }
 function openHistory(i) {
   const c = S.data.chargers[i];
-  $('hCharger').value = `${c.station} · ${c.ocpp}`;
   go('history');
-  renderHistory();
+  setHistoryCharger(c ? c.ocpp : '');
 }
 
 /* ---------------- sessions page ---------------- */
@@ -821,10 +904,20 @@ function go(page) {
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('.nav button').forEach(b => b.onclick = () => go(b.dataset.page));
-$('seeAllEvents').onclick = e => { e.preventDefault(); $('hCharger').value = ''; go('history'); renderHistory(); };
+$('seeAllEvents').onclick = e => { e.preventDefault(); go('history'); setHistoryCharger(''); };
 ['fSearch', 'fStatus', 'fEo', 'fSo', 'fType', 'fCity'].forEach(id => $(id).addEventListener('input', renderStatus));
-$('hCharger').addEventListener('change', renderHistory);
-$('hCharger').addEventListener('input', () => { if (!$('hCharger').value) renderHistory(); });
+$('hPickBtn').onclick = () => $('hPickDrop').classList.contains('hidden') ? openSitePick() : closeSitePick();
+$('hPickClr').onclick = e => { e.stopPropagation(); setHistoryCharger(''); };
+$('hPickSearch').addEventListener('input', () => { S.pickIdx = $('hPickSearch').value.trim() ? 0 : -1; renderSiteOptions(); });
+$('hPickSearch').addEventListener('keydown', e => {
+  const opts = [...$('hPickList').querySelectorAll('.site-opt[data-ocpp]')];
+  if (e.key === 'Escape') { closeSitePick(); return; }
+  if (!opts.length) return;
+  if (e.key === 'ArrowDown') { e.preventDefault(); S.pickIdx = Math.min(S.pickIdx + 1, opts.length - 1); opts.forEach((x, i) => x.classList.toggle('hi', i === S.pickIdx)); opts[S.pickIdx].scrollIntoView({ block: 'nearest' }); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); S.pickIdx = Math.max(S.pickIdx - 1, 0); opts.forEach((x, i) => x.classList.toggle('hi', i === S.pickIdx)); opts[S.pickIdx].scrollIntoView({ block: 'nearest' }); }
+  else if (e.key === 'Enter') { e.preventDefault(); const hit = opts[Math.max(S.pickIdx, 0)]; if (hit) setHistoryCharger(hit.dataset.ocpp); }
+});
+document.addEventListener('click', e => { if (!$('hPick').contains(e.target)) closeSitePick(); });
 $('hEo').onchange = renderAllHist; $('hEvType').onchange = renderAllHist; $('snapTime').onchange = renderSnap;
 document.querySelectorAll('#hRange button').forEach(b => b.onclick = async () => {
   syncRangeButtons(+b.dataset.d);
