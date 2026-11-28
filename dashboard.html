@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BPCL EVCS Live Status Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- SheetJS for Excel exporting -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            /* Bento Box Orange Theme Brand Colors */
+            --orange-primary: #f97316;
+            --orange-hover: #ea580c;
+            --orange-light: #fff7ed;
+            --orange-border: rgba(249, 115, 22, 0.15);
+            
+            /* Bento Layout Canvas */
+            --bg-canvas: #fcfbfa;
+            --bento-bg: #ffffff;
+            --bento-border: #e2e8f0;
+            --bento-border-focus: #f97316;
+            --text-dark: #0f172a;
+            --text-slate: #475569;
+            --text-muted: #94a3b8;
+            
+            /* Status Indicators */
+            --accent-green: #10b981;
+            --accent-green-bg: rgba(16, 185, 129, 0.08);
+            --accent-green-border: rgba(16, 185, 129, 0.45);
+            --accent-red: #ef4444;
+            --accent-red-bg: rgba(239, 68, 68, 0.08);
+            --accent-red-border: rgba(239, 68, 68, 0.45);
+            
+            --font-main: 'Outfit', sans-serif;
+            --font-display: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-canvas);
+            color: var(--text-dark);
+            font-family: var(--font-main);
+            padding: 2.5rem;
+            min-height: 100vh;
+        }
+
+        /* Bento Container Layout */
+        .bento-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 1.5rem;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        /* Header Card */
+        header.bento-card {
+            grid-column: span 12;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            border-bottom: 3px solid var(--orange-primary);
+        }
+
+        .header-logo-container {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .bpcl-logo-indicator {
+            width: 14px;
+            height: 44px;
+            background: linear-gradient(to bottom, var(--orange-primary), #fdba74);
+            border-radius: 8px;
+        }
+
+        .header-title h1 {
+            font-family: var(--font-display);
+            font-size: 2.1rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            color: var(--text-dark);
+        }
+
+        .header-title p {
+            color: var(--text-slate);
+            margin-top: 0.25rem;
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        .header-meta {
+            display: flex;
+            align-items: center;
+            gap: 1.25rem;
+        }
+
+        .update-time {
+            font-size: 0.9rem;
+            color: var(--text-slate);
+            background: var(--orange-light);
+            border: 1.5px solid var(--orange-border);
+            padding: 0.6rem 1.2rem;
+            border-radius: 50px;
+            font-weight: 600;
+        }
+
+        .refresh-btn {
+            background: var(--text-dark);
+            color: #ffffff;
+            border: none;
+            padding: 0.75rem 1.75rem;
+            border-radius: 50px;
+            font-weight: 700;
+            font-family: var(--font-main);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .refresh-btn:hover {
+            background-color: var(--orange-primary);
+            box-shadow: 0 4px 12px rgba(249, 115, 22, 0.3);
+            transform: translateY(-1px);
+        }
+
+        .refresh-btn:disabled {
+            opacity: 0.65;
+            cursor: wait;
+            transform: none;
+        }
+
+        /* Alert Banner for Sheet Setup / Connection Issues */
+        .sheet-alert {
+            grid-column: span 12;
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+            background: var(--orange-light);
+            border: 1.5px solid var(--orange-primary);
+            border-radius: 1rem;
+            padding: 1rem 1.5rem;
+            color: var(--text-dark);
+            font-size: 0.95rem;
+        }
+
+        .sheet-alert.visible {
+            display: flex;
+        }
+
+        .sheet-alert a {
+            color: var(--orange-hover);
+            font-weight: 700;
+        }
+
+        /* General Bento Card Styling */
+        .bento-card {
+            background-color: var(--bento-bg);
+            border: 1.5px solid var(--bento-border);
+            border-radius: 1.5rem;
+            padding: 1.75rem;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.02);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .bento-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--bento-border-focus);
+            box-shadow: 0 10px 25px rgba(249, 115, 22, 0.08);
+        }
+
+        /* Stats Cards */
+        .stat-wrapper {
+            grid-column: span 12;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 1.25rem;
+        }
+
+        @media (max-width: 1024px) {
+            .stat-wrapper {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .stat-wrapper .total { grid-column: span 2; }
+        }
+
+        @media (max-width: 640px) {
+            .stat-wrapper {
+                grid-template-columns: 1fr;
+            }
+            .stat-wrapper .total { grid-column: span 1; }
+        }
+
+        .bento-stat-card {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-slate);
+            margin-bottom: 0.75rem;
+            font-weight: 700;
+        }
+
+        .stat-value {
+            font-family: var(--font-display);
+            font-size: 2.5rem;
+            font-weight: 800;
+            line-height: 1;
+            color: var(--text-dark);
+            margin-bottom: 0.5rem;
+        }
+
+        /* Bento Orange Theme Value Colors */
+        .total .stat-value { color: var(--orange-primary); }
+        .online .stat-value { color: var(--accent-green); }
+        .offline .stat-value { color: var(--accent-red); }
+        .fame .stat-value { color: var(--text-dark); }
+        .non-fame .stat-value { color: var(--text-slate); }
+
+        .stat-subtext {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        /* Charts Row Bento - Divided equally into 3 columns (span 4 each) */
+        .chart-ratio-card {
+            grid-column: span 4;
+        }
+
+        .chart-eo-card {
+            grid-column: span 4;
+        }
+
+        .chart-so-card {
+            grid-column: span 4;
+        }
+
+        @media (max-width: 1024px) {
+            .chart-ratio-card, .chart-eo-card, .chart-so-card {
+                grid-column: span 12;
+            }
+        }
+
+        .bento-card-title {
+            font-family: var(--font-display);
+            font-size: 1.15rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            color: var(--text-dark);
+            border-left: 4px solid var(--orange-primary);
+            padding-left: 0.6rem;
+        }
+
+        /* Expanded chart height for better visibility */
+        .chart-wrapper {
+            position: relative;
+            height: 380px;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Table Card Bento */
+        .table-card {
+            grid-column: span 12;
+        }
+
+        /* Table controls & filter bento styling */
+        .table-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.75rem;
+            flex-wrap: wrap;
+            gap: 1.25rem;
+        }
+
+        .search-wrapper {
+            position: relative;
+            flex-grow: 1;
+            max-width: 400px;
+        }
+
+        .search-input {
+            width: 100%;
+            background-color: var(--bg-canvas);
+            border: 1.5px solid var(--bento-border);
+            color: var(--text-dark);
+            padding: 0.75rem 1rem 0.75rem 2.8rem;
+            border-radius: 50px;
+            outline: none;
+            font-family: var(--font-main);
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .search-input:focus {
+            border-color: var(--orange-primary);
+            background-color: #ffffff;
+            box-shadow: 0 0 10px rgba(249, 115, 22, 0.1);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 1.1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-slate);
+            pointer-events: none;
+            width: 18px;
+            height: 18px;
+        }
+
+        .filter-group {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .filter-select {
+            background-color: var(--bg-canvas);
+            border: 1.5px solid var(--bento-border);
+            color: var(--text-dark);
+            padding: 0.75rem 1.4rem;
+            border-radius: 50px;
+            outline: none;
+            cursor: pointer;
+            font-family: var(--font-main);
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .filter-select:focus {
+            border-color: var(--orange-primary);
+            background-color: #ffffff;
+        }
+
+        /* Download pill bento button */
+        .download-btn {
+            background-color: var(--orange-primary);
+            color: #ffffff;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 50px;
+            font-weight: 700;
+            font-family: var(--font-main);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            box-shadow: 0 4px 10px rgba(249, 115, 22, 0.2);
+        }
+
+        .download-btn:hover {
+            background-color: var(--orange-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 15px rgba(249, 115, 22, 0.35);
+        }
+
+        /* Grid Table details */
+        .table-wrapper {
+            overflow-x: auto;
+            max-height: 520px;
+            border: 1.5px solid var(--bento-border);
+            border-radius: 1rem;
+            background: #ffffff;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.95rem;
+        }
+
+        th {
+            background-color: var(--orange-light);
+            color: var(--text-dark);
+            padding: 1.1rem;
+            font-weight: 700;
+            border-bottom: 1.5px solid var(--bento-border);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        td {
+            padding: 1.1rem;
+            border-bottom: 1.5px solid var(--bento-border);
+            color: var(--text-slate);
+            font-weight: 500;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background-color: var(--orange-light);
+        }
+
+        /* Status Badge style */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            padding: 0.45rem 1.4rem;
+            border-radius: 24px;
+            font-size: 0.9rem;
+            text-align: center;
+            min-width: 110px;
+        }
+
+        .status-badge.online {
+            background-color: var(--accent-green-bg);
+            color: #10b981;
+            border: 1.5px solid var(--accent-green-border);
+        }
+
+        .status-badge.offline {
+            background-color: var(--accent-red-bg);
+            color: #ef4444;
+            border: 1.5px solid var(--accent-red-border);
+        }
+
+        .status-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 0.5rem;
+            flex-shrink: 0;
+        }
+
+        .status-badge.online .status-dot {
+            background-color: var(--accent-green);
+            box-shadow: 0 0 10px var(--accent-green), 0 0 5px var(--accent-green);
+        }
+        .status-badge.offline .status-dot {
+            background-color: var(--accent-red);
+            box-shadow: 0 0 10px var(--accent-red), 0 0 5px var(--accent-red);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bento-grid">
+        <!-- Header Card Bento -->
+        <header class="bento-card">
+            <div class="header-logo-container">
+                <div class="bpcl-logo-indicator"></div>
+                <div class="header-title">
+                    <h1>BPCL EVCS Live Status Dashboard</h1>
+                    <p>Hourly monitored charger status fetched live from Google Sheets</p>
+                </div>
+            </div>
+            <div class="header-meta">
+                <div class="update-time" id="last-updated">Last Updated: Loading...</div>
+                <button class="refresh-btn" id="refresh-btn" onclick="loadDashboardData(true)">Refresh Data</button>
+            </div>
+        </header>
+
+        <!-- Google Sheet status / setup notice (shown only on fetch error) -->
+        <div class="sheet-alert" id="sheet-alert">
+            <div id="sheet-alert-text"></div>
+            <button class="refresh-btn" onclick="loadDashboardData(true)">Retry</button>
+        </div>
+
+        <!-- Stats Section Bento wrapper -->
+        <div class="stat-wrapper">
+            <div class="bento-card bento-stat-card total">
+                <div class="stat-label">Total Chargers</div>
+                <div class="stat-value" id="stat-total">0</div>
+                <div class="stat-subtext" id="stat-file-name">Source: Google Sheet</div>
+            </div>
+            <div class="bento-card bento-stat-card online">
+                <div class="stat-label">Online Chargers</div>
+                <div class="stat-value" id="stat-online">0</div>
+                <div class="stat-subtext" id="stat-online-pct">0% of total</div>
+            </div>
+            <div class="bento-card bento-stat-card offline">
+                <div class="stat-label">Offline Chargers</div>
+                <div class="stat-value" id="stat-offline">0</div>
+                <div class="stat-subtext" id="stat-offline-pct">0% of total</div>
+            </div>
+            <div class="bento-card bento-stat-card fame">
+                <div class="stat-label">FAME Chargers</div>
+                <div class="stat-value" id="stat-fame">0</div>
+                <div class="stat-subtext" id="stat-fame-online">0 Online / 0 Offline</div>
+            </div>
+            <div class="bento-card bento-stat-card non-fame">
+                <div class="stat-label">NON FAME Chargers</div>
+                <div class="stat-value" id="stat-non-fame">0</div>
+                <div class="stat-subtext" id="stat-non-fame-online">0 Online / 0 Offline</div>
+            </div>
+        </div>
+
+        <!-- Charts Bento Cards -->
+        <div class="bento-card chart-ratio-card">
+            <div class="bento-card-title">Overall Online Ratio</div>
+            <div class="chart-wrapper">
+                <canvas id="ratioChart"></canvas>
+            </div>
+        </div>
+        <div class="bento-card chart-eo-card">
+            <div class="bento-card-title">Territory EO</div>
+            <div class="chart-wrapper">
+                <canvas id="zonalChart"></canvas>
+            </div>
+        </div>
+        <div class="bento-card chart-so-card">
+            <div class="bento-card-title">Sales Officers</div>
+            <div class="chart-wrapper">
+                <canvas id="salesOfficerChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Table Card Bento -->
+        <div class="bento-card table-card">
+            <div class="bento-card-title">Chargers Status List</div>
+            <div class="table-controls">
+                <div class="search-wrapper">
+                    <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    <input type="text" id="search-input" class="search-input" placeholder="Search by Station Name, OCPP ID, Sales Officer, City...">
+                </div>
+                <div class="filter-group">
+                    <select id="filter-status" class="filter-select">
+                        <option value="all">All Statuses</option>
+                        <option value="Online">Online</option>
+                        <option value="Offline">Offline</option>
+                    </select>
+                    <select id="filter-lead" class="filter-select">
+                        <option value="all">All Territory EOs</option>
+                    </select>
+                    <select id="filter-so" class="filter-select">
+                        <option value="all">All Sales Officers</option>
+                    </select>
+                    <select id="filter-type" class="filter-select">
+                        <option value="all">All Types</option>
+                        <option value="FAME">FAME</option>
+                        <option value="NON FAME">NON FAME</option>
+                    </select>
+                    <button class="download-btn" onclick="downloadExcel()">
+                        <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
+                            <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/>
+                        </svg>
+                        Download Excel
+                    </button>
+                </div>
+            </div>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width: 50px;">Sl.</th>
+                            <th>Station Name</th>
+                            <th>BL Code</th>
+                            <th>OCPP ID</th>
+                            <th>Territory EO</th>
+                            <th>Sales Officer</th>
+                            <th>Power Rating</th>
+                            <th>City / State</th>
+                            <th>Type</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body">
+                        <tr>
+                            <td colspan="10" style="text-align: center; padding: 2rem; color: var(--text-muted);">Loading charger data from Google Sheets...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // Google Sheet Configuration
+        // ============================================================
+        const GSHEET_CONFIG = {
+            sheetId: "",
+            chargersSheetName: "Chargers List",
+            metaSheetName: "Sheet1",
+            // Apps Script Web App URL connected to belgaumbpcl@gmail.com Google Sheet ("Charger")
+            appsScriptUrl: "https://script.google.com/macros/s/AKfycbx4sUwRCI6Tb6mc9NKNYUF10xDCTjl_TX9zf7jJ0SaLJJIsdX8NOJefSOGImDpeZ4vk5w/exec"
+        };
+
+        // Custom Plugin to draw background tracks and white circular slider-handles for vertical bars
+        const bentoPillBarPlugin = {
+            id: 'bentoPillBar',
+            beforeDatasetsDraw(chart) {
+                const { ctx, scales } = chart;
+                if (!scales || !scales.y) return;
+
+                const yScale = scales.y;
+                const topY = yScale.top;
+                const bottomY = yScale.bottom;
+
+                chart.data.datasets.forEach((dataset, datasetIndex) => {
+                    const meta = chart.getDatasetMeta(datasetIndex);
+                    if (meta.hidden) return;
+                    meta.data.forEach((bar) => {
+                        const { x, width } = bar;
+                        ctx.save();
+                        ctx.fillStyle = '#f1f5f9';
+                        ctx.beginPath();
+                        const radius = width / 2;
+                        ctx.roundRect(x - radius, topY, width, bottomY - topY, radius);
+                        ctx.fill();
+                        ctx.restore();
+                    });
+                });
+            },
+            afterDatasetsDraw(chart) {
+                const { ctx, scales } = chart;
+                if (!scales || !scales.y) return;
+
+                chart.data.datasets.forEach((dataset, datasetIndex) => {
+                    const meta = chart.getDatasetMeta(datasetIndex);
+                    if (meta.hidden) return;
+                    meta.data.forEach((bar, index) => {
+                        const { x, y } = bar;
+                        const val = dataset.data[index];
+                        if (val === 0) return;
+
+                        ctx.save();
+                        ctx.beginPath();
+                        const circleRadius = 11;
+                        ctx.arc(x, y, circleRadius, 0, 2 * Math.PI);
+                        ctx.fillStyle = '#ffffff';
+                        ctx.shadowColor = 'rgba(0, 0, 0, 0.25)';
+                        ctx.shadowBlur = 4;
+                        ctx.shadowOffsetY = 2;
+                        ctx.fill();
+
+                        ctx.fillStyle = '#1e293b';
+                        ctx.font = 'bold 9px Outfit';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(val, x, y + 0.5);
+                        ctx.restore();
+                    });
+                });
+            }
+        };
+
+        Chart.register(bentoPillBarPlugin);
+
+        let chargers = [];
+        let filteredChargersList = [];
+        let ratioChart = null;
+        let zonalChart = null;
+        let salesOfficerChart = null;
+
+        const tableBody = document.getElementById('table-body');
+        const searchInput = document.getElementById('search-input');
+        const statusFilter = document.getElementById('filter-status');
+        const leadFilter = document.getElementById('filter-lead');
+        const soFilter = document.getElementById('filter-so');
+        const typeFilter = document.getElementById('filter-type');
+        const refreshBtn = document.getElementById('refresh-btn');
+        const sheetAlert = document.getElementById('sheet-alert');
+        const sheetAlertText = document.getElementById('sheet-alert-text');
+
+        function escapeHtml(val) {
+            return String(val ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function getRuntimeSource() {
+            const qs = new URLSearchParams(window.location.search);
+            return {
+                sheetId: (qs.get('sheet') || GSHEET_CONFIG.sheetId || '').trim(),
+                apiUrl: (qs.get('api') || GSHEET_CONFIG.appsScriptUrl || '').trim()
+            };
+        }
+
+        function loadJsonp(url, callbackParamName, callbackParamValueBuilder) {
+            return new Promise((resolve, reject) => {
+                const cbName = "__gsheetCb_" + Math.random().toString(36).slice(2);
+                const script = document.createElement('script');
+                let settled = false;
+
+                const cleanup = () => {
+                    try { delete window[cbName]; } catch (_) { window[cbName] = undefined; }
+                    if (script.parentNode) script.parentNode.removeChild(script);
+                };
+
+                const timer = setTimeout(() => {
+                    if (settled) return;
+                    settled = true;
+                    cleanup();
+                    reject(new Error("Request timed out while contacting Google Sheets."));
+                }, 15000);
+
+                window[cbName] = (resp) => {
+                    if (settled) return;
+                    settled = true;
+                    clearTimeout(timer);
+                    cleanup();
+                    resolve(resp);
+                };
+
+                const sep = url.includes('?') ? '&' : '?';
+                const cbVal = callbackParamValueBuilder ? callbackParamValueBuilder(cbName) : cbName;
+                script.src = `${url}${sep}${callbackParamName}=${encodeURIComponent(cbVal)}&_=${Date.now()}`;
+                script.onerror = () => {
+                    if (settled) return;
+                    settled = true;
+                    clearTimeout(timer);
+                    cleanup();
+                    reject(new Error("Google Sheet could not be read. Make sure the sheet is shared as 'Anyone with the link (Viewer)' or an Apps Script URL is configured."));
+                };
+                document.head.appendChild(script);
+            });
+        }
+
+        async function fetchGvizTable(sheetId, sheetName, extraParams) {
+            const params = new URLSearchParams(Object.assign({ sheet: sheetName }, extraParams || {}));
+            const baseUrl = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?${params.toString()}`;
+            const resp = await loadJsonp(baseUrl, 'tqx', cb => `responseHandler:${cb}`);
+            if (!resp || resp.status === 'error') {
+                const msg = resp && resp.errors && resp.errors[0]
+                    ? (resp.errors[0].detailed_message || resp.errors[0].message)
+                    : 'Google Sheet returned an error.';
+                throw new Error(msg);
+            }
+            return resp.table;
+        }
+
+        function gvizCellText(cell) {
+            if (!cell || cell.v === null || cell.v === undefined) return '';
+            if (typeof cell.v === 'string') return cell.v;
+            if (typeof cell.v === 'number') return cell.v;
+            if (cell.f !== undefined && cell.f !== null) return cell.f;
+            return String(cell.v);
+        }
+
+        function parseGvizDateText(cell) {
+            if (!cell) return '';
+            if (cell.f) return String(cell.f);
+            const v = cell.v;
+            if (typeof v === 'string') {
+                const m = v.match(/^Date\((\d+),(\d+),(\d+)(?:,(\d+),(\d+),(\d+))?\)$/);
+                if (m) {
+                    const pad = n => String(n).padStart(2, '0');
+                    const y = m[1], mo = Number(m[2]) + 1, d = m[3];
+                    const hh = m[4] || 0, mm = m[5] || 0, ss = m[6] || 0;
+                    return `${y}-${pad(mo)}-${pad(d)} ${pad(hh)}:${pad(mm)}:${pad(ss)}`;
+                }
+                return v;
+            }
+            return v ? String(v) : '';
+        }
+
+        function findHeaderIndices(cols) {
+            const labels = (cols || []).map(c => String((c && c.label) || '').trim().toLowerCase());
+            const firstIdx = (name, fallback) => {
+                const i = labels.indexOf(name);
+                return i >= 0 ? i : fallback;
+            };
+            const lastIdx = (name, fallback) => {
+                const i = labels.lastIndexOf(name);
+                return i >= 0 ? i : fallback;
+            };
+            return {
+                name: firstIdx('charger name', 2),
+                station: firstIdx('station name', 3),
+                bl_code: firstIdx('bl code', 4),
+                eo: firstIdx('eo', 5),
+                so: firstIdx('so', 6),
+                ocpp: firstIdx('ocpp id', 8),
+                city: firstIdx('city', 9),
+                state: firstIdx('state', 10),
+                power: firstIdx('power rating', 17),
+                type: firstIdx('charger', 20),
+                status: lastIdx('charger status', 21)
+            };
+        }
+
+        async function fetchFromDirectGoogleSheet(sheetId) {
+            const [listTable, metaTable] = await Promise.all([
+                fetchGvizTable(sheetId, GSHEET_CONFIG.chargersSheetName, { headers: '1' }),
+                fetchGvizTable(sheetId, GSHEET_CONFIG.metaSheetName, { range: 'A11:B11', headers: '0' }).catch(() => null)
+            ]);
+
+            const idx = findHeaderIndices(listTable.cols);
+            const parsedChargers = [];
+
+            (listTable.rows || []).forEach(r => {
+                const cells = (r && r.c) || [];
+                const ocpp = String(gvizCellText(cells[idx.ocpp])).trim();
+                const station = String(gvizCellText(cells[idx.station])).trim();
+                const name = String(gvizCellText(cells[idx.name])).trim();
+                if (!ocpp && !station && !name) return;
+
+                parsedChargers.push({
+                    name: name,
+                    station: station || name,
+                    bl_code: gvizCellText(cells[idx.bl_code]),
+                    eo: String(gvizCellText(cells[idx.eo])).trim(),
+                    so: String(gvizCellText(cells[idx.so])).trim(),
+                    ocpp: ocpp,
+                    city: String(gvizCellText(cells[idx.city])).trim(),
+                    state: String(gvizCellText(cells[idx.state])).trim(),
+                    power: String(gvizCellText(cells[idx.power])).trim(),
+                    type: String(gvizCellText(cells[idx.type])).trim(),
+                    status: String(gvizCellText(cells[idx.status])).trim() || 'Offline'
+                });
+            });
+
+            let lastUpdated = '';
+            if (metaTable) {
+                if (metaTable.rows && metaTable.rows[0] && metaTable.rows[0].c) {
+                    lastUpdated = parseGvizDateText(metaTable.rows[0].c[1]);
+                } else if (metaTable.cols && metaTable.cols[1] && metaTable.cols[1].label) {
+                    lastUpdated = metaTable.cols[1].label;
+                }
+            }
+
+            return {
+                last_updated: lastUpdated || new Date().toLocaleString(),
+                file_name: 'Google Sheet: Chargers Master',
+                chargers: parsedChargers
+            };
+        }
+
+        async function fetchFromAppsScript(apiUrl) {
+            try {
+                const sep = apiUrl.includes('?') ? '&' : '?';
+                const res = await fetch(`${apiUrl}${sep}_=${Date.now()}`, { cache: 'no-store' });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && data.ok !== false && Array.isArray(data.chargers)) {
+                        return data;
+                    }
+                }
+            } catch (_) {
+                // Fall back to JSONP when opened locally from file:// or restricted CORS
+            }
+            const jsonpData = await loadJsonp(apiUrl, 'callback');
+            if (!jsonpData || jsonpData.ok === false) {
+                throw new Error((jsonpData && jsonpData.error) || 'Apps Script returned invalid data.');
+            }
+            return jsonpData;
+        }
+
+        function showAlert(htmlMessage) {
+            sheetAlertText.innerHTML = htmlMessage;
+            sheetAlert.classList.add('visible');
+        }
+
+        function hideAlert() {
+            sheetAlert.classList.remove('visible');
+            sheetAlertText.innerHTML = '';
+        }
+
+        function syncSelectOptions(selectEl, allLabel, values) {
+            const prev = selectEl.value;
+            selectEl.innerHTML = '';
+            const defaultOpt = document.createElement('option');
+            defaultOpt.value = 'all';
+            defaultOpt.textContent = allLabel;
+            selectEl.appendChild(defaultOpt);
+
+            values.forEach(val => {
+                const opt = document.createElement('option');
+                opt.value = val;
+                opt.textContent = val;
+                selectEl.appendChild(opt);
+            });
+
+            selectEl.value = values.includes(prev) ? prev : 'all';
+        }
+
+        function updateBarChart(existingChart, ctx, labels, onlineData, offlineData) {
+            if (existingChart) {
+                existingChart.data.labels = labels;
+                existingChart.data.datasets[0].data = onlineData;
+                existingChart.data.datasets[1].data = offlineData;
+                existingChart.update();
+                return existingChart;
+            }
+            return new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Online',
+                            data: onlineData,
+                            backgroundColor: '#10b981',
+                            borderRadius: 50,
+                            borderSkipped: false
+                        },
+                        {
+                            label: 'Offline',
+                            data: offlineData,
+                            backgroundColor: '#ef4444',
+                            borderRadius: 50,
+                            borderSkipped: false
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    barPercentage: 0.5,
+                    categoryPercentage: 0.75,
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#475569', font: { family: 'Outfit', size: 9, weight: 'bold' }, maxRotation: 45, minRotation: 45 }
+                        },
+                        y: {
+                            grid: { color: 'rgba(0, 0, 0, 0.05)' },
+                            ticks: { color: '#475569', font: { family: 'Outfit', weight: 'bold' } }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: { color: '#0f172a', font: { family: 'Outfit', size: 12, weight: 'bold' } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function applyDashboardData(rawData) {
+            chargers = rawData.chargers || [];
+            document.getElementById('last-updated').textContent = "Last Updated: " + (rawData.last_updated || "N/A");
+            document.getElementById('stat-file-name').textContent = "Source: " + (rawData.file_name || "Google Sheet");
+
+            const total = chargers.length;
+            const online = chargers.filter(c => c.status === "Online").length;
+            const offline = chargers.filter(c => c.status === "Offline").length;
+
+            const fame = chargers.filter(c => c.type === "FAME").length;
+            const fameOnline = chargers.filter(c => c.type === "FAME" && c.status === "Online").length;
+            const fameOffline = chargers.filter(c => c.type === "FAME" && c.status === "Offline").length;
+
+            const nonFame = chargers.filter(c => c.type === "NON FAME").length;
+            const nonFameOnline = chargers.filter(c => c.type === "NON FAME" && c.status === "Online").length;
+            const nonFameOffline = chargers.filter(c => c.type === "NON FAME" && c.status === "Offline").length;
+
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-online').textContent = online;
+            document.getElementById('stat-offline').textContent = offline;
+            document.getElementById('stat-fame').textContent = fame;
+            document.getElementById('stat-non-fame').textContent = nonFame;
+
+            document.getElementById('stat-online-pct').textContent =
+                total > 0 ? ((online / total) * 100).toFixed(1) + "% of total" : "0% of total";
+            document.getElementById('stat-offline-pct').textContent =
+                total > 0 ? ((offline / total) * 100).toFixed(1) + "% of total" : "0% of total";
+            document.getElementById('stat-fame-online').textContent = `${fameOnline} Online / ${fameOffline} Offline`;
+            document.getElementById('stat-non-fame-online').textContent = `${nonFameOnline} Online / ${nonFameOffline} Offline`;
+
+            const zonalLeads = [...new Set(chargers.map(c => c.eo).filter(Boolean))].sort();
+            syncSelectOptions(leadFilter, 'All Territory EOs', zonalLeads);
+
+            const soLeads = [...new Set(chargers.map(c => c.so).filter(Boolean))].sort();
+            syncSelectOptions(soFilter, 'All Sales Officers', soLeads);
+
+            // Chart 1: Ratio Doughnut Chart
+            const ratioCtx = document.getElementById('ratioChart').getContext('2d');
+            if (ratioChart) {
+                ratioChart.data.datasets[0].data = [online, offline];
+                ratioChart.update();
+            } else {
+                ratioChart = new Chart(ratioCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Online', 'Offline'],
+                        datasets: [{
+                            data: [online, offline],
+                            backgroundColor: ['#10b981', '#ef4444'],
+                            borderColor: '#ffffff',
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: { color: '#0f172a', font: { family: 'Outfit', size: 12, weight: 'bold' } }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Chart 2: Zonal Bar Chart (Territory EO)
+            const leadStats = {};
+            chargers.forEach(c => {
+                if (!c.eo) return;
+                if (!leadStats[c.eo]) leadStats[c.eo] = { online: 0, offline: 0 };
+                if (c.status === "Online") leadStats[c.eo].online++;
+                else if (c.status === "Offline") leadStats[c.eo].offline++;
+            });
+            const leadNames = Object.keys(leadStats).sort();
+            zonalChart = updateBarChart(
+                zonalChart,
+                document.getElementById('zonalChart').getContext('2d'),
+                leadNames,
+                leadNames.map(n => leadStats[n].online),
+                leadNames.map(n => leadStats[n].offline)
+            );
+
+            // Chart 3: Sales Officers Chart
+            const soStats = {};
+            chargers.forEach(c => {
+                if (!c.so) return;
+                if (!soStats[c.so]) soStats[c.so] = { online: 0, offline: 0 };
+                if (c.status === "Online") soStats[c.so].online++;
+                else if (c.status === "Offline") soStats[c.so].offline++;
+            });
+            const soNames = Object.keys(soStats).sort();
+            salesOfficerChart = updateBarChart(
+                salesOfficerChart,
+                document.getElementById('salesOfficerChart').getContext('2d'),
+                soNames,
+                soNames.map(n => soStats[n].online),
+                soNames.map(n => soStats[n].offline)
+            );
+
+            renderTable();
+        }
+
+        function renderTable() {
+            const query = searchInput.value.toLowerCase().trim();
+            const statusVal = statusFilter.value;
+            const leadVal = leadFilter.value;
+            const soVal = soFilter.value;
+            const typeVal = typeFilter.value;
+
+            filteredChargersList = chargers.filter(c => {
+                const matchesSearch =
+                    (c.station || '').toLowerCase().includes(query) ||
+                    (c.ocpp || '').toLowerCase().includes(query) ||
+                    (c.city || '').toLowerCase().includes(query) ||
+                    (c.so || '').toLowerCase().includes(query) ||
+                    (c.eo || '').toLowerCase().includes(query);
+
+                const matchesStatus = statusVal === 'all' || c.status === statusVal;
+                const matchesLead = leadVal === 'all' || c.eo === leadVal;
+                const matchesSo = soVal === 'all' || c.so === soVal;
+                const matchesType = typeVal === 'all' || c.type === typeVal;
+
+                return matchesSearch && matchesStatus && matchesLead && matchesSo && matchesType;
+            });
+
+            tableBody.innerHTML = '';
+            if (filteredChargersList.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="10" style="text-align: center; padding: 2rem; color: var(--text-muted);">No matching chargers found.</td></tr>`;
+                return;
+            }
+
+            filteredChargersList.forEach((c, idx) => {
+                const tr = document.createElement('tr');
+                const statusClass = (c.status || '').toLowerCase() === 'online' ? 'online' : 'offline';
+
+                tr.innerHTML = `
+                    <td>${idx + 1}</td>
+                    <td style="font-weight: 600; color: #0f172a;">${escapeHtml(c.station || '-')}</td>
+                    <td>${escapeHtml(c.bl_code || '-')}</td>
+                    <td>${escapeHtml(c.ocpp || '-')}</td>
+                    <td>${escapeHtml(c.eo || '-')}</td>
+                    <td>${escapeHtml(c.so || '-')}</td>
+                    <td>${escapeHtml(c.power || '-')}</td>
+                    <td>${escapeHtml(c.city || '-')}, ${escapeHtml(c.state || '-')}</td>
+                    <td>${escapeHtml(c.type || '-')}</td>
+                    <td>
+                        <span class="status-badge ${statusClass}">
+                            <span class="status-dot"></span>
+                            ${escapeHtml(c.status || 'Offline')}
+                        </span>
+                    </td>
+                `;
+                tableBody.appendChild(tr);
+            });
+        }
+
+        function downloadExcel() {
+            if (filteredChargersList.length === 0) {
+                alert("No data available to download.");
+                return;
+            }
+
+            const formatted = filteredChargersList.map((c, index) => ({
+                "S.No": index + 1,
+                "Station Name": c.station || '',
+                "BL Code": c.bl_code || '',
+                "OCPP ID": c.ocpp || '',
+                "Territory EO": c.eo || '',
+                "Sales Officer": c.so || '',
+                "Power Rating": c.power || '',
+                "City": c.city || '',
+                "State": c.state || '',
+                "Type": c.type || '',
+                "Status": c.status || 'Offline'
+            }));
+
+            const worksheet = XLSX.utils.json_to_sheet(formatted);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "Charger Status");
+
+            const dateStr = new Date().toISOString().slice(0, 10);
+            XLSX.writeFile(workbook, `EVCS_Chargers_Status_${dateStr}.xlsx`);
+        }
+
+        async function loadDashboardData(manual) {
+            const { sheetId, apiUrl } = getRuntimeSource();
+            refreshBtn.disabled = true;
+            refreshBtn.textContent = "Loading...";
+            if (manual) hideAlert();
+
+            try {
+                let data;
+                if (apiUrl) {
+                    data = await fetchFromAppsScript(apiUrl);
+                } else if (sheetId) {
+                    data = await fetchFromDirectGoogleSheet(sheetId);
+                } else {
+                    throw new Error("No Google Sheet ID or Apps Script URL configured.");
+                }
+                hideAlert();
+                applyDashboardData(data);
+            } catch (err) {
+                console.error("Google Sheet load failed:", err);
+                document.getElementById('last-updated').textContent = "Last Updated: Connection needed";
+                const extraHint = sheetId
+                    ? `Open your <a href="https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/edit" target="_blank" rel="noopener">Google Sheet</a> and set <strong>Share &rarr; General access &rarr; Anyone with the link (Viewer)</strong>, or check your Apps Script deployment.`
+                    : `Check that your Google Apps Script Web App is deployed with <strong>Who has access: Anyone</strong>.`;
+                showAlert(`<strong>Unable to fetch Google Sheet data:</strong> ${escapeHtml(err.message)}<br>${extraHint}`);
+                if (chargers.length === 0) {
+                    tableBody.innerHTML = `<tr><td colspan="10" style="text-align: center; padding: 2rem; color: var(--text-muted);">Waiting for Google Sheet access. See notice above.</td></tr>`;
+                }
+            } finally {
+                refreshBtn.disabled = false;
+                refreshBtn.textContent = "Refresh Data";
+            }
+        }
+
+        searchInput.addEventListener('input', renderTable);
+        statusFilter.addEventListener('change', renderTable);
+        leadFilter.addEventListener('change', renderTable);
+        soFilter.addEventListener('change', renderTable);
+        typeFilter.addEventListener('change', renderTable);
+
+        // Initial load + automatic 5-minute refresh from Google Sheets
+        loadDashboardData(false);
+        setInterval(() => loadDashboardData(false), 5 * 60 * 1000);
+    </script>
+</body>
+</html>
