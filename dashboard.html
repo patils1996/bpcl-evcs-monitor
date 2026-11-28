@@ -182,6 +182,13 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
 .hbars .tr i{display:block;height:100%}
 .hbars .n{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
 .cbadge{display:inline-flex;align-items:center;gap:4px;margin-top:4px;padding:2px 8px;border-radius:999px;background:#fff7ed;color:#c2410c;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.top-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 28px}
+.top-item{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;border:1px solid #f1f0ee;cursor:pointer;transition:background .15s,border-color .15s}
+.top-item:hover{background:var(--o-bg);border-color:var(--o-bd)}
+.top-rk{width:24px;height:24px;border-radius:7px;background:#f1f0ee;color:var(--ink2);font-family:var(--fd);font-weight:800;font-size:12px;display:grid;place-items:center;flex:none}
+.top-rk.top3{background:var(--o-bg);color:var(--o2)}
+.top-main{min-width:0;flex:1}
+@media (max-width:860px){.top-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -238,10 +245,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
         <div class="card kpi"><div class="lbl">Revenue</div><div class="val" id="sRev">–</div><div class="sub">final price, ₹</div></div>
         <div class="card kpi"><div class="lbl">Success rate</div><div class="val" id="sRate">–</div><div class="sub" id="sRateSub">&nbsp;</div></div>
       </div>
-      <div class="grid row2">
-        <div class="card fill"><h3>Energy per day <small>kWh from completed sessions</small></h3><div class="chart-box"><canvas id="dayChart"></canvas></div></div>
-        <div class="card"><h3>Top chargers by energy</h3><div id="topChargers"></div></div>
-      </div>
+      <div class="card" style="margin-top:16px"><h3>Top chargers by energy <small><a href="#" id="seeAllSess" style="color:var(--o2)">View all by charger →</a></small></h3><div id="topChargers"></div></div>
 
       <div class="sec-title">Complaints <small>from CSMS Complaints Management, your chargers only</small></div>
       <div class="grid kpis s5">
@@ -674,22 +678,14 @@ function renderDashSessions() {
   $('sNow').textContent = st.ongoing; $('sDone').textContent = nf(st.done); $('sDoneSub').textContent = `${nf(st.failed)} failed`;
   $('sKwh').textContent = nf(st.kwh); $('sRev').textContent = '₹' + nf(st.rev);
   $('sRate').textContent = st.rate == null ? '–' : st.rate + '%'; $('sRateSub').textContent = `${nf(st.all)} sessions in total`;
-  // per day
-  const days = {};
-  list.filter(x => x.st === 'completed').forEach(x => { const k = x.t.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }); days[k] = days[k] || { kwh: 0, n: 0 }; days[k].kwh += x.kwh || 0; days[k].n++; });
-  const keys = Object.keys(days).sort();
-  S.charts.day?.destroy();
-  S.charts.day = new Chart($('dayChart'), { data: { labels: keys.map(k => new Date(k + 'T00:00:00+05:30').toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })),
-      datasets: [{ type: 'bar', label: 'kWh', data: keys.map(k => Math.round(days[k].kwh)), backgroundColor: '#f97316', borderRadius: 6, yAxisID: 'y' },
-                 { type: 'line', label: 'Sessions', data: keys.map(k => days[k].n), borderColor: '#2563eb', backgroundColor: '#2563eb', tension: .3, pointRadius: 3, yAxisID: 'y1' }] },
-    options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, usePointStyle: true } } },
-      scales: { x: { grid: { display: false }, ticks: { color: '#94a3b8' } }, y: { beginAtZero: true, grid: { color: '#f1f0ee' }, ticks: { color: '#94a3b8' }, title: { display: true, text: 'kWh', color: '#94a3b8' } },
-        y1: { beginAtZero: true, position: 'right', grid: { display: false }, ticks: { precision: 0, color: '#94a3b8' }, title: { display: true, text: 'Sessions', color: '#94a3b8' } } } } });
-  const top = S.data.chargers.filter(c => c.sKwh > 0).sort((a, b) => b.sKwh - a.sKwh).slice(0, 8), max = top[0]?.sKwh || 1;
-  $('topChargers').innerHTML = top.length ? top.map(c => `<div class="ev" style="cursor:pointer;display:block" onclick="openHistory(${c.i})">
-      <div style="display:flex;justify-content:space-between;gap:8px"><span class="strong">${esc(c.station)}</span><span class="strong">${nf(c.sKwh)} kWh</span></div>
-      <div class="bar" style="background:#f1f0ee"><i style="width:${c.sKwh / max * 100}%;background:var(--o)"></i></div>
-      <div class="muted small" style="margin-top:3px">${(n => n + (n === 1 ? ' session' : ' sessions'))(c.sess.filter(x => x.st === 'completed').length)} · ${esc(c.eo)}</div></div>`).join('')
+  const top = S.data.chargers.filter(c => c.sKwh > 0).sort((a, b) => b.sKwh - a.sKwh).slice(0, 10), max = top[0]?.sKwh || 1;
+  $('topChargers').innerHTML = top.length ? `<div class="top-grid">` + top.map((c, idx) => {
+    const doneN = c.sess.filter(x => x.st === 'completed').length;
+    return `<div class="top-item" onclick="openHistory(${c.i})"><span class="top-rk ${idx < 3 ? 'top3' : ''}">${idx + 1}</span>` +
+      `<div class="top-main"><div style="display:flex;justify-content:space-between;gap:8px"><span class="strong" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.station)}</span><span class="strong nw">${nf(c.sKwh)} kWh</span></div>` +
+      `<div class="bar" style="background:#f1f0ee;margin-top:6px"><i style="width:${c.sKwh / max * 100}%;background:var(--o)"></i></div>` +
+      `<div class="muted small" style="margin-top:4px">${doneN} ${doneN === 1 ? 'session' : 'sessions'} · ${esc(c.eo)} · ${esc(c.city)}</div></div></div>`;
+  }).join('') + `</div>`
     : '<div class="empty">Sessions appear after the extension\'s first sync.</div>';
 }
 
@@ -1127,6 +1123,12 @@ function go(page, opts = {}) {
 ['hBackBtn', 'statusBackBtn', 'sessBackBtn', 'compBackBtn'].forEach(id => $(id).onclick = goBack);
 document.querySelectorAll('.nav button').forEach(b => b.onclick = () => go(b.dataset.page));
 $('seeAllEvents').onclick = e => { e.preventDefault(); go('history'); setHistoryCharger('', { noPush: true }); };
+$('seeAllSess').onclick = e => {
+  e.preventDefault();
+  go('sessions');
+  document.querySelectorAll('#sTabs button').forEach(x => x.classList.toggle('active', x.dataset.t === 'charger'));
+  ['list', 'charger'].forEach(t => $('s-' + t).classList.toggle('hidden', t !== 'charger'));
+};
 ['fSearch', 'fStatus', 'fEo', 'fSo', 'fType', 'fCity'].forEach(id => $(id).addEventListener('input', renderStatus));
 $('hPickBtn').onclick = () => $('hPickDrop').classList.contains('hidden') ? openSitePick() : closeSitePick();
 $('hPickClr').onclick = e => { e.stopPropagation(); setHistoryCharger(''); };
