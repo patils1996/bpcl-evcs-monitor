@@ -95,7 +95,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
 .tot td{font-weight:700;background:var(--o-bg)}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap}
 .pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
-.pill.on{color:#047857;background:var(--g-bg)}.pill.off{color:#b91c1c;background:var(--r-bg)}.pill.chg{color:#1d4ed8;background:rgba(59,130,246,.12)}.pill.fail{color:#92400e;background:#fef3c7}
+.pill.on{color:#047857;background:var(--g-bg)}.pill.warn{color:#b45309;background:#fef3c7}.pill.grey{color:#475569;background:#f1f5f9}.pill.crit{color:#fff;background:#dc2626}.pill.off{color:#b91c1c;background:var(--r-bg)}.pill.chg{color:#1d4ed8;background:rgba(59,130,246,.12)}.pill.fail{color:#92400e;background:#fef3c7}
 .kpis.s5{grid-template-columns:repeat(5,minmax(0,1fr));margin-top:16px}.kpi.blue .val{color:#2563eb}
 .sec-title{font-family:var(--fd);font-weight:800;font-size:16px;margin:26px 0 10px;display:flex;align-items:center;gap:8px}.sec-title small{font-family:var(--f);font-weight:500;color:var(--mut);font-size:13px}
 .nw{white-space:nowrap}.muted{color:var(--mut)}.small{font-size:12.5px}.strong{font-weight:600}
@@ -168,6 +168,20 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
   .brand{padding:0 6px}.brand small,.side-foot{display:none}.nav{flex-direction:row}.nav button span{display:none}
   .main{padding:16px}.row2,.row3{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}
 }
+.csms-strip{display:grid;grid-template-columns:1.5fr repeat(6,minmax(0,1fr));gap:10px;align-items:stretch;margin:0 0 16px;padding:14px 16px;border:1px solid var(--o-bd);background:var(--o-bg);border-radius:14px}
+.csms-strip .ttl{font-family:var(--fd);font-weight:800;font-size:14px;margin-right:6px;align-self:center}
+.csms-strip .ttl small{display:block;font-family:var(--f);font-weight:500;color:var(--ink2);font-size:12px}
+.csms-strip .it{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:8px 12px;min-width:0}
+@media (max-width:1200px){.csms-strip{grid-template-columns:repeat(3,1fr)}.csms-strip .ttl{grid-column:1/-1}}
+.csms-strip .it b{display:block;font-family:var(--fd);font-size:19px;font-variant-numeric:tabular-nums}
+.csms-strip .it span{color:var(--ink2);font-size:12px}
+.hbars .hb{display:grid;grid-template-columns:minmax(120px,190px) 1fr 44px;gap:10px;align-items:center;padding:6px 0;cursor:pointer}
+.hbars .hb:hover .nm{color:var(--o2)}
+.hbars .nm{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hbars .tr{height:14px;border-radius:7px;background:#f1f0ee;overflow:hidden;display:flex}
+.hbars .tr i{display:block;height:100%}
+.hbars .n{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.cbadge{display:inline-flex;align-items:center;gap:4px;margin-top:4px;padding:2px 8px;border-radius:999px;background:#fff7ed;color:#c2410c;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -182,6 +196,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
       <button data-page="status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1.2" fill="currentColor"/><circle cx="3.5" cy="12" r="1.2" fill="currentColor"/><circle cx="3.5" cy="18" r="1.2" fill="currentColor"/></svg><span>Chargers Status List</span></button>
       <button data-page="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg><span>Chargers History</span></button>
       <button data-page="sessions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="10" height="18" rx="2"/><path d="M14 9h2.5a1.5 1.5 0 0 1 1.5 1.5V16a1.5 1.5 0 0 0 3 0V8l-3-3"/><path d="M9 7.5 7 11h4l-2 3.5"/></svg><span>Charging Sessions</span></button>
+      <button data-page="complaints"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/><path d="M12 8v4.5"/><circle cx="12" cy="15.6" r=".6" fill="currentColor"/></svg><span>Complaint Management</span></button>
     </nav>
     <div class="side-foot">
       <span class="live-dot"></span>Last updated
@@ -195,7 +210,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
 
     <!-- ===================== DASHBOARD ===================== -->
     <section class="page active" id="page-dashboard">
-      <div class="top"><div><h1>Dashboard</h1><p>Live charger availability and charging sessions from CSMS, updated every hour</p></div></div>
+      <div class="top"><div><h1>Dashboard</h1><p>Live charger availability, charging sessions and complaints from CSMS, updated every hour</p></div></div>
       <div class="grid kpis">
         <div class="card kpi click" id="cardTotal" title="View all chargers"><div class="lbl">Total chargers</div><div class="val" id="kTotal">–</div><div class="sub" id="kTotalSub">&nbsp;</div></div>
         <div class="card kpi on click" id="cardOn" title="View online chargers"><div class="lbl">Online</div><div class="val" id="kOn">–</div><div class="sub" id="kOnSub">&nbsp;</div></div>
@@ -227,6 +242,15 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
         <div class="card fill"><h3>Energy per day <small>kWh from completed sessions</small></h3><div class="chart-box"><canvas id="dayChart"></canvas></div></div>
         <div class="card"><h3>Top chargers by energy</h3><div id="topChargers"></div></div>
       </div>
+
+      <div class="sec-title">Complaints <small>from CSMS Complaints Management, your chargers only</small></div>
+      <div class="grid kpis s5">
+        <div class="card kpi click off" id="dcOpenCard"><div class="lbl">Open complaints</div><div class="val" id="dcOpen">–</div><div class="sub" id="dcOpenSub">&nbsp;</div></div>
+        <div class="card kpi click" id="dcHighCard"><div class="lbl">Critical / High open</div><div class="val" id="dcHigh" style="color:#b45309">–</div><div class="sub">need attention</div></div>
+        <div class="card kpi click" id="dcTodayCard"><div class="lbl">Raised today</div><div class="val" id="dcToday">–</div><div class="sub" id="dcTodaySub">&nbsp;</div></div>
+        <div class="card kpi click on" id="dcResCard"><div class="lbl">Resolved today</div><div class="val" id="dcRes">–</div><div class="sub">&nbsp;</div></div>
+        <div class="card kpi click" id="dcChgCard"><div class="lbl">Chargers with open complaints</div><div class="val" id="dcChg">–</div><div class="sub" id="dcChgSub">&nbsp;</div></div>
+      </div>
     </section>
 
     <!-- ===================== STATUS LIST ===================== -->
@@ -235,7 +259,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
         <div style="display:flex;gap:8px;align-items:center"><button type="button" class="btn hidden" id="statusBackBtn">← Back</button><button class="btn pri" id="exportStatus">⬇ Export Excel</button></div></div>
       <div class="filters">
         <input type="search" id="fSearch" placeholder="Search station, OCPP ID, BL code, city…">
-        <select id="fStatus"><option value="">All statuses</option><option>Online</option><option>Offline</option><option value="Charging">Charging now</option></select>
+        <select id="fStatus"><option value="">All statuses</option><option>Online</option><option>Offline</option><option value="Charging">Charging now</option><option value="Complaint">Has open complaint</option></select>
         <select id="fEo"><option value="">All EOs</option></select>
         <select id="fSo"><option value="">All Sales Officers</option></select>
         <select id="fType"><option value="">All types</option></select>
@@ -295,6 +319,9 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
         <div class="card" style="margin-top:16px"><h3>Charging sessions on this charger <small id="hsSessNote"></small></h3>
           <div class="tbl-wrap" style="max-height:460px"><table><thead><tr><th>Booking ID</th><th>Status</th><th>Start</th><th>Stop</th><th class="num">Duration</th><th class="num">kWh</th><th class="num">₹</th></tr></thead><tbody id="hsSessBody"></tbody></table></div>
         </div>
+        <div class="card" style="margin-top:16px"><h3>Complaints on this charger <small id="hsCompNote"></small></h3>
+          <div class="tbl-wrap" style="max-height:420px"><table><thead><tr><th>Complaint ID</th><th>Raised</th><th>Type / Sub type</th><th>Team</th><th>Priority</th><th>Status</th><th class="num">TAT</th><th>Closed</th></tr></thead><tbody id="hsCompBody"></tbody></table></div>
+        </div>
       </div>
 
       <!-- all chargers view -->
@@ -324,10 +351,19 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
         <div style="display:flex;gap:8px;align-items:center"><button type="button" class="btn hidden" id="sessBackBtn">← Back</button><button class="btn pri" id="exportSess">⬇ Export Excel</button></div></div>
       <div class="filters">
         <input type="search" id="sSearch" placeholder="Search booking ID, station, charger…">
-        <div class="seg" id="sRange"><button data-d="1">Today</button><button data-d="7" class="active">7 days</button><button data-d="30">30 days</button><button data-d="90">90 days</button></div>
+        <div class="seg" id="sRange"><button data-d="1">Today</button><button data-d="7" class="active">7 days</button><button data-d="month">This month</button><button data-d="30">30 days</button><button data-d="90">90 days</button></div>
         <select id="sStatus"><option value="">All statuses</option><option>Ongoing</option><option>Completed</option><option>Failed</option></select>
         <select id="sEo"><option value="">All EOs</option></select>
         <select id="sType"><option value="">All types</option></select>
+      </div>
+      <div class="csms-strip" id="csmsStrip">
+        <div class="ttl">CSMS cumulative<small id="csmsRange">this month – from the CSMS Charging Sessions page</small></div>
+        <div class="it"><b id="cmAll">–</b><span>All sessions</span></div>
+        <div class="it"><b id="cmDone" style="color:#047857">–</b><span>Completed</span></div>
+        <div class="it"><b id="cmOn" style="color:#1d4ed8">–</b><span>Ongoing</span></div>
+        <div class="it"><b id="cmFail" style="color:#b91c1c">–</b><span>Failed</span></div>
+        <div class="it"><b id="cmUnits" style="color:var(--o2)">–</b><span>Units consumed (kWh)</span></div>
+        <div class="it"><b id="cmRev">–</b><span>Total revenue (₹)</span></div>
       </div>
       <div class="grid kpis s5" style="margin-top:0">
         <div class="card kpi"><div class="lbl">Sessions</div><div class="val" id="spAll">–</div><div class="sub" id="spAllSub">&nbsp;</div></div>
@@ -344,6 +380,37 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
       <div id="s-charger" class="hidden">
         <div class="tbl-wrap"><table><thead><tr><th>Station</th><th>EO / SO</th><th>Type</th><th>Status</th><th class="num">Sessions</th><th class="num">Completed</th><th class="num">Failed</th><th class="num">kWh</th><th class="num">₹</th><th>Last session</th></tr></thead><tbody id="sessChargerBody"></tbody></table></div>
       </div>
+    </section>
+
+    <!-- ===================== COMPLAINTS ===================== -->
+    <section class="page" id="page-complaints">
+      <div class="top"><div><h1>Complaint Management</h1><p>Complaints on your chargers from CSMS (Complaints Management → All Complaints), synced every hour</p></div>
+        <div style="display:flex;gap:8px;align-items:center"><button type="button" class="btn hidden" id="compBackBtn">← Back</button><button class="btn pri" id="exportComp">⬇ Export Excel</button></div></div>
+      <div class="filters">
+        <input type="search" id="cSearch" placeholder="Search complaint ID, station, OCPP ID, sub type…">
+        <select id="cState"><option value="open">Open (not resolved)</option><option value="">All complaints</option><option value="resolved">Resolved / closed</option></select>
+        <select id="cStatus"><option value="">Any CSMS status</option></select>
+        <select id="cPriority"><option value="">All priorities</option></select>
+        <select id="cType"><option value="">All types</option></select>
+        <select id="cEo"><option value="">All EOs</option></select>
+        <select id="cTeam"><option value="">All teams</option></select>
+        <span class="count" id="compCount"></span>
+      </div>
+      <div class="grid kpis s5" style="margin-top:0">
+        <div class="card kpi off"><div class="lbl">Open</div><div class="val" id="cpOpen">–</div><div class="sub" id="cpOpenSub">&nbsp;</div></div>
+        <div class="card kpi"><div class="lbl">Critical / High open</div><div class="val" id="cpHigh" style="color:#b45309">–</div><div class="sub" id="cpHighSub">&nbsp;</div></div>
+        <div class="card kpi on"><div class="lbl">Resolved in period</div><div class="val" id="cpRes">–</div><div class="sub" id="cpResSub">&nbsp;</div></div>
+        <div class="card kpi"><div class="lbl">Avg. resolution time</div><div class="val" id="cpAvg">–</div><div class="sub">raised → closed</div></div>
+        <div class="card kpi"><div class="lbl">Oldest open</div><div class="val" id="cpOld">–</div><div class="sub" id="cpOldSub">&nbsp;</div></div>
+      </div>
+      <div class="grid row2">
+        <div class="card"><h3>By complaint sub type <small>filtered complaints</small></h3><div class="hbars" id="cpBySub"></div></div>
+        <div class="card"><h3>Chargers with most complaints</h3><div class="hbars" id="cpByCharger"></div></div>
+      </div>
+      <div class="tbl-wrap" style="margin-top:16px">
+        <table style="min-width:1120px"><thead><tr><th>Complaint ID</th><th>Raised</th><th>Station</th><th>EO / SO</th><th>Type / Sub type</th><th>Assigned team</th><th>Priority</th><th>Status</th><th class="num">TAT</th><th>Closed</th></tr></thead><tbody id="compBody"></tbody></table>
+      </div>
+      <p class="muted small" style="margin-top:8px">Open complaints are always shown; resolved ones follow the date range on the Sessions / History pages (currently <span id="compRangeNote">7 days</span>). Customer details and complaint descriptions are not copied from CSMS.</p>
     </section>
   </main>
 </div>
@@ -426,6 +493,17 @@ function prepare(d) {
     if (c) c.sess.push(x);
   });
   d.sess.sort((a, b) => b.t - a.t);
+  // complaints
+  const cc = d.complaints || { cols: [], rows: [] };
+  d.comp = (cc.rows || []).map(r => Object.fromEntries(cc.cols.map((k, i) => [k, r[i]])));
+  d.chargers.forEach(c => { c.comp = []; });
+  d.comp.forEach(x => {
+    x.t = parseT(x.raised); x.tc = x.closed ? parseT(x.closed) : null;
+    x.open = !/resolved|closed/i.test(x.status);
+    x.c = byKey[x.ocpp] || byKey[norm(x.charger)] || byKey[norm(x.station)] || null;
+    if (x.c) x.c.comp.push(x);
+  });
+  d.comp.sort((a, b) => b.t - a.t);
   h.dates = h.times.map(parseT);
   d.chargers.forEach((c, i) => {
     c.i = i;
@@ -440,6 +518,7 @@ function prepare(d) {
     const done = c.sess.filter(x => x.st === 'completed');
     c.lastSess = c.sess[0] || null;
     c.sCount = c.sess.length; c.sKwh = done.reduce((a, x) => a + (x.kwh || 0), 0);
+    c.openComp = (c.comp || []).filter(x => x.open).length;
   });
 }
 function uptimeSince(s, dates, from) {
@@ -481,6 +560,7 @@ function renderAll() {
   renderStatus();
   renderHistory();
   renderSessions();
+  renderComplaints();
 }
 function counts(list) { const on = list.filter(c => c.on).length; return { on, off: list.length - on, total: list.length }; }
 function uniq(arr) { return [...new Set(arr.filter(Boolean))].sort((a, b) => a.localeCompare(b)); }
@@ -615,7 +695,7 @@ function renderDashSessions() {
 
 function statusFiltered() {
   const q = $('fSearch').value.trim().toLowerCase(), st = $('fStatus').value, eo = $('fEo').value, so = $('fSo').value, ty = $('fType').value, city = $('fCity').value;
-  return S.data.chargers.filter(c => (!st || (st === 'Charging' ? c.charging : (st === 'Online') === c.on)) && (!eo || c.eo === eo) && (!so || c.so === so) && (!ty || c.type === ty) && (!city || c.city === city)
+  return S.data.chargers.filter(c => (!st || (st === 'Charging' ? c.charging : st === 'Complaint' ? c.openComp > 0 : (st === 'Online') === c.on)) && (!eo || c.eo === eo) && (!so || c.so === so) && (!ty || c.type === ty) && (!city || c.city === city)
     && (!q || [c.name, c.station, c.ocpp, c.bl_code, c.city, c.eo, c.so].join(' ').toLowerCase().includes(q)));
 }
 function strip(c, n = 24) {
@@ -631,7 +711,7 @@ function renderStatus() {
       <td class="small nw">${esc(c.ocpp)}</td>
       <td class="small nw">${esc(c.eo)}<div class="muted">${esc(c.so)}</div></td>
       <td>${esc(c.city)}</td><td class="small nw">${esc(c.type)}</td>
-      <td><span class="pill ${c.on ? 'on' : 'off'}">${c.on ? 'Online' : 'Offline'}</span>${c.charging ? '<div style="margin-top:4px"><span class="pill chg">Charging</span></div>' : ''}</td>
+      <td><span class="pill ${c.on ? 'on' : 'off'}">${c.on ? 'Online' : 'Offline'}</span>${c.charging ? '<div style="margin-top:4px"><span class="pill chg">Charging</span></div>' : ''}${c.openComp ? `<div><span class="cbadge" title="Open complaints" onclick="event.stopPropagation();openComplaints({ocpp:'${esc(c.ocpp)}'})">⚠ ${c.openComp} open complaint${c.openComp > 1 ? 's' : ''}</span></div>` : ''}</td>
       <td class="small">${c.since ? `${c.since.before ? 'before ' : ''}${fmtT(c.since.date)}<div class="muted">${c.since.before ? '> ' : ''}${fmtDur(c.since.hours)}</div>` : '<span class="muted">–</span>'}</td>
       <td>${strip(c)}</td>
       <td class="num">${c.up24 == null ? '–' : c.up24 + '%'}</td><td class="num">${c.up7 == null ? '–' : c.up7 + '%'}</td>
@@ -758,6 +838,12 @@ function renderSingle(c) {
   const ss = sessStats(c.sess);
   $('hsSessNote').textContent = c.sess.length ? `${ss.done} completed · ${ss.failed} failed · ${nf(ss.kwh)} kWh · ₹${nf(ss.rev)}` : '';
   $('hsSessBody').innerHTML = c.sess.length ? c.sess.map(sessRow).join('') : '<tr><td colspan="7" class="empty">No charging sessions in the selected range.</td></tr>';
+  const cl = c.comp || [];
+  $('hsCompNote').textContent = cl.length ? `${cl.filter(x => x.open).length} open · ${cl.filter(x => !x.open).length} resolved` : '';
+  $('hsCompBody').innerHTML = cl.length ? cl.map(x => `<tr><td class="small">${esc(x.id)}</td><td class="nw">${fmtT(x.t, true)}</td>
+      <td class="small">${esc(x.type)}<div class="muted">${esc(x.subtype)}</div></td><td class="small">${esc(x.team)}</td><td>${prioPill(x)}</td><td>${compPill(x)}</td>
+      <td class="num nw">${esc(x.tat) || '–'}</td><td class="nw">${x.tc ? fmtT(x.tc, true) : '<span class="muted">–</span>'}</td></tr>`).join('')
+    : '<tr><td colspan="8" class="empty">No complaints on this charger in the selected range.</td></tr>';
 }
 function sessPill(x) { const k = x.st === 'completed' ? 'on' : x.st === 'ongoing' ? 'chg' : x.st === 'failed' ? 'off' : 'fail'; return `<span class="pill ${k}">${esc(x.status)}</span>`; }
 function sessRow(x) { return `<tr><td class="small">${esc(x.id)}</td><td>${sessPill(x)}</td><td class="nw">${fmtT(x.t, true)}</td><td class="nw">${x.stop ? fmtT(x.stop, true) : '<span class="muted">–</span>'}</td>
@@ -810,12 +896,21 @@ function openHistory(i) {
 }
 
 /* ---------------- sessions page ---------------- */
+function monthStartIST() { const p = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }).slice(0, 8); return parseT(p + '01 00:00:00'); }
 function sessFiltered() {
   const q = $('sSearch').value.trim().toLowerCase(), st = $('sStatus').value.toLowerCase(), eo = $('sEo').value, ty = $('sType').value;
-  return S.data.sess.filter(x => x.c && (!st || x.st === st) && (!eo || x.c.eo === eo) && (!ty || x.c.type === ty)
+  const from = S.monthMode ? monthStartIST() : null;
+  return S.data.sess.filter(x => x.c && (!from || x.t >= from) && (!st || x.st === st) && (!eo || x.c.eo === eo) && (!ty || x.c.type === ty)
     && (!q || [x.id, x.station, x.charger, x.c.station, x.c.ocpp].join(' ').toLowerCase().includes(q)));
 }
 function renderSessions() {
+  const sm = S.data.sessionSummary;
+  $('csmsStrip').classList.toggle('hidden', !sm);
+  if (sm) {
+    $('cmAll').textContent = nf(sm.all); $('cmDone').textContent = nf(sm.completed); $('cmOn').textContent = nf(sm.ongoing);
+    $('cmFail').textContent = nf(sm.failed); $('cmUnits').textContent = nf(sm.units); $('cmRev').textContent = '₹' + nf(sm.revenue);
+    $('csmsRange').textContent = `${sm.range || 'this month'} · as shown on CSMS at ${fmtT(sm.synced)}`;
+  }
   const list = sessFiltered(), st = sessStats(list);
   $('spAll').textContent = nf(st.all); $('spAllSub').innerHTML = `<span style="color:var(--g)">${nf(st.done)} completed</span> · <span style="color:var(--r)">${nf(st.failed)} failed</span> · <span style="color:#2563eb">${st.ongoing} ongoing</span>`;
   $('spKwh').textContent = nf(st.kwh); $('spRev').textContent = '₹' + nf(st.rev);
@@ -843,8 +938,12 @@ document.querySelectorAll('#sTabs button').forEach(b => b.onclick = () => {
   ['list', 'charger'].forEach(t => $('s-' + t).classList.toggle('hidden', t !== b.dataset.t));
 });
 document.querySelectorAll('#sRange button').forEach(b => b.onclick = async () => {
+  const month = b.dataset.d === 'month';
+  const d = month ? Math.max(1, +new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }).slice(8, 10)) + 1 : +b.dataset.d;
+  S.monthMode = month;
+  syncRangeButtons(d);
   document.querySelectorAll('#sRange button').forEach(x => x.classList.toggle('active', x === b));
-  syncRangeButtons(+b.dataset.d); await load(+b.dataset.d);
+  await load(d);
 });
 function syncRangeButtons(d) {
   document.querySelectorAll('#hRange button').forEach(x => x.classList.toggle('active', +x.dataset.d === d));
@@ -855,6 +954,93 @@ $('exportSess').onclick = () => {
   saveXlsx([['Sessions', [['Booking ID', 'Status', 'Station', 'Charger Name', 'OCPP ID', 'EO', 'SO', 'Type', 'Connector', 'Start', 'Stop', 'Duration (min)', 'Units (kWh)', 'Final Price (Rs)', 'eMSP'],
     ...list.map(x => [x.id, x.status, x.c.station, x.charger, x.c.ocpp, x.c.eo, x.c.so, x.c.type, x.connector, x.start, x.stop, x.min, x.kwh, x.price, x.emsp])]]],
     `EVCS Sessions ${new Date().toLocaleDateString('en-GB').replace(/\//g, '-')}.xlsx`);
+};
+
+/* ---------------- complaints ---------------- */
+function compPill(x) {
+  const k = /resolved|closed/i.test(x.status) ? 'on' : /progress/i.test(x.status) ? 'chg' : /defer|hold/i.test(x.status) ? 'grey' : 'off';
+  return `<span class="pill ${k}">${esc(x.status || '–')}</span>${x.hold === 'Yes' ? ' <span class="pill grey">On hold</span>' : ''}`;
+}
+function prioPill(x) { const p = String(x.priority || ''); const k = /critical/i.test(p) ? 'crit' : /high/i.test(p) ? 'warn' : 'grey'; return p ? `<span class="pill ${k}">${esc(p)}</span>` : '–'; }
+const isHigh = x => /critical|high/i.test(x.priority || '');
+function compFiltered() {
+  const q = $('cSearch').value.trim().toLowerCase(), state = $('cState').value, st = $('cStatus').value, pr = $('cPriority').value,
+        ty = $('cType').value, eo = $('cEo').value, tm = $('cTeam').value, oc = S.compOcpp || '';
+  return S.data.comp.filter(x => x.c && (!oc || x.c.ocpp === oc) && (!state || (state === 'open' ? x.open : !x.open)) && (!st || x.status === st)
+    && (!pr || x.priority === pr) && (!ty || x.type === ty) && (!eo || x.c.eo === eo) && (!tm || x.team === tm)
+    && (!q || [x.id, x.station, x.charger, x.c.station, x.c.ocpp, x.type, x.subtype, x.team].join(' ').toLowerCase().includes(q)));
+}
+function hbars(el, items, color, onClick) {
+  const max = Math.max(1, ...items.map(i => i.n));
+  el.innerHTML = items.length ? items.map((i, k) => `<div class="hb" data-k="${k}"><span class="nm" title="${esc(i.label)}">${esc(i.label)}</span><span class="tr"><i style="width:${i.n / max * 100}%;background:${color}"></i></span><span class="n">${i.n}</span></div>`).join('')
+    : '<div class="empty">No complaints for these filters.</div>';
+  el.querySelectorAll('.hb').forEach(b => b.onclick = () => onClick && onClick(items[+b.dataset.k]));
+}
+function renderComplaints() {
+  const all = S.data.comp.filter(x => x.c);
+  const fillSel = (id, label, vals) => { const el = $(id), v = el.value; el.innerHTML = `<option value="">${label}</option>` + vals.map(x => `<option>${esc(x)}</option>`).join(''); el.value = vals.includes(v) ? v : ''; };
+  fillSel('cStatus', 'Any CSMS status', uniq(all.map(x => x.status)));
+  fillSel('cPriority', 'All priorities', uniq(all.map(x => x.priority)));
+  fillSel('cType', 'All types', uniq(all.map(x => x.type)));
+  fillSel('cTeam', 'All teams', uniq(all.map(x => x.team)));
+  fillSel('cEo', 'All EOs', uniq(S.data.chargers.map(c => c.eo)));
+  // dashboard cards
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+  const isToday = d => d && d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) === today;
+  const open = all.filter(x => x.open);
+  $('dcOpen').textContent = open.length; $('dcOpenSub').textContent = `${open.filter(x => x.hold === 'Yes').length} on hold`;
+  $('dcHigh').textContent = open.filter(isHigh).length;
+  const rt = all.filter(x => isToday(x.t)); $('dcToday').textContent = rt.length; $('dcTodaySub').textContent = `${rt.filter(x => x.open).length} still open`;
+  $('dcRes').textContent = all.filter(x => !x.open && isToday(x.tc)).length;
+  const chg = new Set(open.map(x => x.c.ocpp)); $('dcChg').textContent = chg.size; $('dcChgSub').textContent = `of ${S.data.chargers.length} chargers`;
+  $('dcOpenCard').onclick = () => openComplaints({ state: 'open' });
+  $('dcHighCard').onclick = () => openComplaints({ state: 'open', high: true });
+  $('dcTodayCard').onclick = () => openComplaints({ state: '' });
+  $('dcResCard').onclick = () => openComplaints({ state: 'resolved' });
+  $('dcChgCard').onclick = () => openStatusFilter({ status: 'Complaint' });
+
+  // page
+  let list = compFiltered();
+  if (S.compHighOnly) list = list.filter(isHigh);
+  const lo = list.filter(x => x.open), lr = list.filter(x => !x.open);
+  $('compCount').textContent = `${list.length} complaint${list.length === 1 ? '' : 's'}${S.compOcpp ? ' · one charger (clear search to reset)' : ''}${S.compHighOnly ? ' · Critical/High only' : ''}`;
+  $('cpOpen').textContent = lo.length; $('cpOpenSub').textContent = `${lo.filter(x => /progress/i.test(x.status)).length} in progress · ${lo.filter(x => x.hold === 'Yes').length} on hold`;
+  $('cpHigh').textContent = lo.filter(isHigh).length; $('cpHighSub').textContent = `${lo.filter(x => /critical/i.test(x.priority)).length} critical`;
+  $('cpRes').textContent = lr.length; $('cpResSub').textContent = list.length ? `${Math.round(lr.length / list.length * 100)}% of filtered` : '';
+  const durs = lr.filter(x => x.tc && x.t).map(x => (x.tc - x.t) / 36e5).filter(h => h >= 0);
+  $('cpAvg').textContent = durs.length ? fmtDur(durs.reduce((a, b) => a + b, 0) / durs.length) : '–';
+  const oldest = lo.slice().sort((a, b) => a.t - b.t)[0];
+  $('cpOld').textContent = oldest ? fmtDur((Date.now() - oldest.t) / 36e5) : '–';
+  $('cpOldSub').textContent = oldest ? `${oldest.c.station} · #${oldest.id}` : 'no open complaints';
+  const count = (arr, key) => { const m = {}; arr.forEach(x => { const k = key(x); if (k) m[k] = (m[k] || 0) + 1; }); return Object.entries(m).map(([label, n]) => ({ label, n })).sort((a, b) => b.n - a.n); };
+  hbars($('cpBySub'), count(list, x => x.subtype || x.type).slice(0, 10), '#f97316', i => { $('cSearch').value = i.label; renderComplaints(); });
+  const byC = count(list, x => x.c.ocpp).slice(0, 10).map(i => ({ ...i, ocpp: i.label, label: S.data.chargers.find(c => c.ocpp === i.label)?.station || i.label }));
+  hbars($('cpByCharger'), byC, '#ef4444', i => openHistory(S.data.chargers.find(c => c.ocpp === i.ocpp).i));
+  $('compRangeNote').textContent = S.monthMode ? 'this month' : S.days === 1 ? '24 hours' : S.days + ' days';
+  $('compBody').innerHTML = list.length ? list.slice(0, 600).map(x => `<tr class="click" onclick="openHistory(${x.c.i})">
+      <td class="small strong">${esc(x.id)}</td><td class="nw">${fmtT(x.t, true)}</td>
+      <td class="name">${esc(x.c.station)}<small>${esc(x.c.ocpp)}</small></td><td class="small nw">${esc(x.c.eo)}<div class="muted">${esc(x.c.so)}</div></td>
+      <td class="small">${esc(x.type)}<div class="muted">${esc(x.subtype)}</div></td><td class="small">${esc(x.team)}</td>
+      <td>${prioPill(x)}</td><td>${compPill(x)}</td><td class="num nw">${esc(x.tat) || '–'}</td>
+      <td class="nw">${x.tc ? fmtT(x.tc, true) : '<span class="muted">–</span>'}</td></tr>`).join('')
+    : `<tr><td colspan="10" class="empty">${S.data.complaints ? 'No complaints for these filters.' : 'Complaints appear after the Chrome extension (v4) and the new Code.gs are installed.'}</td></tr>`;
+}
+function openComplaints(opts = {}) {
+  ['cSearch', 'cStatus', 'cPriority', 'cType', 'cEo', 'cTeam'].forEach(id => { $(id).value = ''; });
+  $('cState').value = opts.state ?? 'open';
+  S.compOcpp = opts.ocpp || ''; S.compHighOnly = !!opts.high;
+  go('complaints'); renderComplaints();
+}
+['cSearch', 'cState', 'cStatus', 'cPriority', 'cType', 'cEo', 'cTeam'].forEach(id => $(id).addEventListener('input', () => {
+  if (id === 'cSearch' && !$('cSearch').value) S.compOcpp = '';
+  if (id !== 'cSearch') S.compHighOnly = false;
+  renderComplaints();
+}));
+$('exportComp').onclick = () => {
+  let list = compFiltered(); if (S.compHighOnly) list = list.filter(isHigh);
+  saveXlsx([['Complaints', [['Complaint ID', 'Raised', 'Station', 'Charger', 'OCPP ID', 'EO', 'SO', 'Type', 'Sub type', 'Assigned team', 'Priority', 'Status', 'On hold', 'TAT', 'Closed'],
+    ...list.map(x => [x.id, x.raised, x.c.station, x.charger, x.c.ocpp, x.c.eo, x.c.so, x.type, x.subtype, x.team, x.priority, x.status, x.hold, x.tat, x.closed])]]],
+    `EVCS Complaints ${new Date().toLocaleDateString('en-GB').replace(/\//g, '-')}.xlsx`);
 };
 
 /* ---------------- export ---------------- */
@@ -912,6 +1098,7 @@ function updateBackButtons() {
   $('hBackBtn').classList.toggle('hidden', !(S.selectedOcpp || hasStack));
   $('statusBackBtn').classList.toggle('hidden', !hasStack);
   $('sessBackBtn').classList.toggle('hidden', !hasStack);
+  $('compBackBtn').classList.toggle('hidden', !hasStack);
 }
 function goBack() {
   if (S.backStack.length) {
@@ -937,7 +1124,7 @@ function go(page, opts = {}) {
   updateBackButtons();
   window.scrollTo(0, 0);
 }
-['hBackBtn', 'statusBackBtn', 'sessBackBtn'].forEach(id => $(id).onclick = goBack);
+['hBackBtn', 'statusBackBtn', 'sessBackBtn', 'compBackBtn'].forEach(id => $(id).onclick = goBack);
 document.querySelectorAll('.nav button').forEach(b => b.onclick = () => go(b.dataset.page));
 $('seeAllEvents').onclick = e => { e.preventDefault(); go('history'); setHistoryCharger('', { noPush: true }); };
 ['fSearch', 'fStatus', 'fEo', 'fSo', 'fType', 'fCity'].forEach(id => $(id).addEventListener('input', renderStatus));
@@ -955,6 +1142,7 @@ $('hPickSearch').addEventListener('keydown', e => {
 document.addEventListener('click', e => { if (!$('hPick').contains(e.target)) closeSitePick(); });
 $('hEo').onchange = renderAllHist; $('hEvType').onchange = renderAllHist; $('snapTime').onchange = renderSnap;
 document.querySelectorAll('#hRange button').forEach(b => b.onclick = async () => {
+  S.monthMode = false;
   syncRangeButtons(+b.dataset.d);
   await load(+b.dataset.d);
 });
@@ -963,7 +1151,7 @@ document.querySelectorAll('#hAllTabs button').forEach(b => b.onclick = () => {
   ['log', 'matrix', 'snap'].forEach(t => $('hAll-' + t).classList.toggle('hidden', t !== b.dataset.t));
 });
 $('refreshBtn').onclick = () => load();
-if (['dashboard', 'status', 'history', 'sessions'].includes(location.hash.slice(1))) go(location.hash.slice(1));
+if (['dashboard', 'status', 'history', 'sessions', 'complaints'].includes(location.hash.slice(1))) go(location.hash.slice(1));
 load(7);
 setInterval(() => { if (!document.hidden) load(); }, 10 * 60 * 1000);   // auto-refresh every 10 min
 
@@ -990,7 +1178,20 @@ function demoData(days) {
     sessRows.push([String(50002000 - k), status, c.name, c.station, c.ocpp, c.eo, c.so, String(1 + k % 2), f(st0), status === 'Completed' ? f(st0 + mins * 6e4) : '',
       kwh, status === 'Ongoing' ? null : mins, kwh == null ? 0 : Math.round(kwh * 17.7), 'BPCL', 'app']); }
   return { ok: true, last_updated: times[n - 1], chargers, history: { times, ocpp: chargers.map(c => c.ocpp), s, online, offline }, log,
-    sessions: { cols: ['id', 'status', 'charger', 'station', 'ocpp', 'eo', 'so', 'connector', 'start', 'stop', 'kwh', 'min', 'price', 'emsp', 'source'], rows: sessRows } };
+    sessions: { cols: ['id', 'status', 'charger', 'station', 'ocpp', 'eo', 'so', 'connector', 'start', 'stop', 'kwh', 'min', 'price', 'emsp', 'source'], rows: sessRows },
+    sessionSummary: { synced: times[n - 1], range: '01/11/2026 - 28/11/2026', all: 8357, completed: 3455, ongoing: 8, failed: 4894, units: 59601, revenue: 834412 },
+    complaints: demoComplaints(chargers, now, f, rnd) };
+}
+function demoComplaints(chargers, now, f, rnd) {
+  const types = [['Charger Related', 'Connector Faulted'], ['Charging Session', 'Failed Session'], ['Charging Session', 'Charging Not Starting'], ['Charger Related', 'Dead on Arrival'], ['User Action & Error', 'ESD Pressed'], ['Charging Session', 'Status Mismatch']];
+  const teams = ['Customer Support', 'Tech Support', 'Aggregated CSMS CPOs'], pr = ['Critical', 'High', 'High', 'Medium', 'Low'];
+  const rows = [];
+  for (let k = 0; k < 60; k++) { const c = chargers[Math.floor(rnd() * 78)], t = types[Math.floor(rnd() * types.length)], raised = now - k * 3.1 * 36e5 - rnd() * 36e5;
+    const st = k < 4 ? 'Open' : rnd() < .25 ? (rnd() < .5 ? 'Open' : 'In Progress') : rnd() < .1 ? 'Deferred' : 'Resolved';
+    const closed = st === 'Resolved' ? raised + (0.3 + rnd() * 20) * 36e5 : null;
+    rows.push([String(312900 - k), '', c.ocpp, c.station, c.name, c.eo, c.so, t[0], t[1], teams[k % 3], st, pr[Math.floor(rnd() * pr.length)], rnd() < .08 ? 'Yes' : 'No',
+      `${Math.floor(((closed || now) - raised) / 36e5)}h ${Math.floor(rnd() * 59)}m`, f(raised), closed ? f(closed) : '', 'app', 'Statiq', '', f(now)]); }
+  return { cols: ['id', 'cid', 'ocpp', 'station', 'charger', 'eo', 'so', 'type', 'subtype', 'team', 'status', 'priority', 'hold', 'tat', 'raised', 'closed', 'source', 'emsp', 'lastComment', 'synced'], rows };
 }
 </script>
 </body>
