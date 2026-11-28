@@ -58,6 +58,8 @@ button,input,select{font:inherit;color:inherit}
 .kpi .val{font-family:var(--fd);font-size:30px;font-weight:800;letter-spacing:-.02em;margin:4px 0 2px;font-variant-numeric:tabular-nums}
 .kpi .sub{color:var(--mut);font-size:12.5px}
 .kpi.on .val{color:var(--g)}.kpi.off .val{color:var(--r)}.kpi.acc{background:var(--o-bg);border-color:var(--o-bd)}.kpi.acc .val{color:var(--o2)}
+.kpi.click{cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s}.kpi.click:hover{transform:translateY(-2px);border-color:var(--o);box-shadow:0 6px 16px rgba(249,115,22,.1)}
+.kpi-link{cursor:pointer}.kpi-link:hover{text-decoration:underline}
 .bar{height:6px;border-radius:6px;background:var(--r-bg);overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--g);border-radius:6px}
 .row2{grid-template-columns:2fr 1fr;margin-top:16px}
 .row3{grid-template-columns:1.05fr 1.45fr .95fr;margin-top:16px}
@@ -174,12 +176,12 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
     <section class="page active" id="page-dashboard">
       <div class="top"><div><h1>Dashboard</h1><p>Live charger availability and charging sessions from CSMS, updated every hour</p></div></div>
       <div class="grid kpis">
-        <div class="card kpi"><div class="lbl">Total chargers</div><div class="val" id="kTotal">–</div><div class="sub" id="kTotalSub">&nbsp;</div></div>
-        <div class="card kpi on"><div class="lbl">Online</div><div class="val" id="kOn">–</div><div class="sub" id="kOnSub">&nbsp;</div></div>
-        <div class="card kpi off"><div class="lbl">Offline</div><div class="val" id="kOff">–</div><div class="sub" id="kOffSub">&nbsp;</div></div>
-        <div class="card kpi acc"><div class="lbl">Live availability</div><div class="val" id="kPct">–</div><div class="bar"><i id="kPctBar" style="width:0"></i></div></div>
-        <div class="card kpi"><div class="lbl">FAME (60 kW)</div><div class="val" id="kFame">–</div><div class="sub" id="kFameSub">&nbsp;</div></div>
-        <div class="card kpi"><div class="lbl">NON FAME (30 kW)</div><div class="val" id="kNon">–</div><div class="sub" id="kNonSub">&nbsp;</div></div>
+        <div class="card kpi click" id="cardTotal" title="View all chargers"><div class="lbl">Total chargers</div><div class="val" id="kTotal">–</div><div class="sub" id="kTotalSub">&nbsp;</div></div>
+        <div class="card kpi on click" id="cardOn" title="View online chargers"><div class="lbl">Online</div><div class="val" id="kOn">–</div><div class="sub" id="kOnSub">&nbsp;</div></div>
+        <div class="card kpi off click" id="cardOff" title="View offline chargers"><div class="lbl">Offline</div><div class="val" id="kOff">–</div><div class="sub" id="kOffSub">&nbsp;</div></div>
+        <div class="card kpi acc click" id="cardPct" title="View hourly availability grid"><div class="lbl">Live availability</div><div class="val" id="kPct">–</div><div class="bar"><i id="kPctBar" style="width:0"></i></div></div>
+        <div class="card kpi click" id="cardFame" title="View FAME (60 kW) chargers"><div class="lbl">FAME (60 kW)</div><div class="val" id="kFame">–</div><div class="sub" id="kFameSub">&nbsp;</div></div>
+        <div class="card kpi click" id="cardNon" title="View NON FAME (30 kW) chargers"><div class="lbl">NON FAME (30 kW)</div><div class="val" id="kNon">–</div><div class="sub" id="kNonSub">&nbsp;</div></div>
       </div>
 
       <div class="grid row3" style="margin-top:16px">
@@ -463,21 +465,44 @@ function fillFilters() {
 
 function renderDashboard() {
   const ch = S.data.chargers, a = counts(ch);
+  const fameType = uniq(ch.map(c => c.type)).find(t => t.toUpperCase() === 'FAME') || 'FAME';
+  const nonType = uniq(ch.map(c => c.type)).find(t => t.toUpperCase() !== 'FAME') || 'NON FAME';
   const fame = counts(ch.filter(c => c.type.toUpperCase() === 'FAME')), non = counts(ch.filter(c => c.type.toUpperCase() !== 'FAME'));
   $('kTotal').textContent = a.total; $('kTotalSub').textContent = `${uniq(ch.map(c => c.eo)).length} EOs · ${uniq(ch.map(c => c.so)).length} SOs`;
   $('kOn').textContent = a.on; $('kOnSub').textContent = pct(a.on, a.total) + '% of chargers';
   $('kOff').textContent = a.off; $('kOffSub').textContent = pct(a.off, a.total) + '% of chargers';
   $('kPct').textContent = pct(a.on, a.total) + '%'; $('kPctBar').style.width = pct(a.on, a.total) + '%';
-  $('kFame').textContent = fame.total; $('kFameSub').innerHTML = `<span style="color:var(--g)">${fame.on} on</span> · <span style="color:var(--r)">${fame.off} off</span>`;
-  $('kNon').textContent = non.total; $('kNonSub').innerHTML = `<span style="color:var(--g)">${non.on} on</span> · <span style="color:var(--r)">${non.off} off</span>`;
+  $('kFame').textContent = fame.total;
+  $('kFameSub').innerHTML = `<span class="kpi-link" data-st="Online" style="color:var(--g)">${fame.on} on</span> · <span class="kpi-link" data-st="Offline" style="color:var(--r)">${fame.off} off</span>`;
+  $('kNon').textContent = non.total;
+  $('kNonSub').innerHTML = `<span class="kpi-link" data-st="Online" style="color:var(--g)">${non.on} on</span> · <span class="kpi-link" data-st="Offline" style="color:var(--r)">${non.off} off</span>`;
+
+  $('cardTotal').onclick = () => openStatusFilter();
+  $('cardOn').onclick = () => openStatusFilter({ status: 'Online' });
+  $('cardOff').onclick = () => openStatusFilter({ status: 'Offline' });
+  $('cardPct').onclick = () => {
+    $('hCharger').value = ''; $('hEo').value = ''; go('history'); renderHistory();
+    document.querySelector("#hAllTabs button[data-t='matrix']")?.click();
+  };
+  $('cardFame').onclick = () => openStatusFilter({ type: fameType });
+  $('cardNon').onclick = () => openStatusFilter({ type: nonType });
+  $('kFameSub').querySelectorAll('[data-st]').forEach(el => {
+    el.onclick = e => { e.stopPropagation(); openStatusFilter({ type: fameType, status: el.dataset.st }); };
+  });
+  $('kNonSub').querySelectorAll('[data-st]').forEach(el => {
+    el.onclick = e => { e.stopPropagation(); openStatusFilter({ type: nonType, status: el.dataset.st }); };
+  });
 
   // EO tables
-  const eoRows = (list) => { const eos = uniq(list.map(c => c.eo)); let T = { on: 0, off: 0, total: 0 };
+  const eoRows = (list, typeFilter) => { const eos = uniq(list.map(c => c.eo)); let T = { on: 0, off: 0, total: 0 };
     const rows = eos.map(eo => { const k = counts(list.filter(c => c.eo === eo)); T.on += k.on; T.off += k.off; T.total += k.total;
-      return `<tr><td>${esc(eo)}</td><td class="num" style="color:var(--r)">${k.off}</td><td class="num" style="color:var(--g)">${k.on}</td><td class="num">${k.total}</td><td class="num">${pct(k.on, k.total)}%</td></tr>`; }).join('');
-    return rows + `<tr class="tot"><td>Grand Total</td><td class="num">${T.off}</td><td class="num">${T.on}</td><td class="num">${T.total}</td><td class="num">${pct(T.on, T.total)}%</td></tr>`; };
-  $('eoTable').innerHTML = eoRows(ch);
-  $('fameTable').innerHTML = eoRows(ch.filter(c => c.type.toUpperCase() === 'FAME'));
+      return `<tr class="click" data-eo="${esc(eo)}" data-ty="${esc(typeFilter || '')}"><td>${esc(eo)}</td><td class="num" style="color:var(--r)">${k.off}</td><td class="num" style="color:var(--g)">${k.on}</td><td class="num">${k.total}</td><td class="num">${pct(k.on, k.total)}%</td></tr>`; }).join('');
+    return rows + `<tr class="tot click" data-eo="" data-ty="${esc(typeFilter || '')}"><td>Grand Total</td><td class="num">${T.off}</td><td class="num">${T.on}</td><td class="num">${T.total}</td><td class="num">${pct(T.on, T.total)}%</td></tr>`; };
+  $('eoTable').innerHTML = eoRows(ch, '');
+  $('fameTable').innerHTML = eoRows(ch.filter(c => c.type.toUpperCase() === 'FAME'), fameType);
+  document.querySelectorAll('#eoTable tr[data-eo], #fameTable tr[data-eo]').forEach(tr => {
+    tr.onclick = () => openStatusFilter({ eo: tr.dataset.eo, type: tr.dataset.ty });
+  });
 
   // SO chart
   const sos = uniq(ch.map(c => c.so)).map(so => ({ so, ...counts(ch.filter(c => c.so === so)) })).sort((x, y) => y.total - x.total);
@@ -506,7 +531,7 @@ function renderDashboard() {
   const axisHtml = `<div></div><div class="so-axis">${ticks.map((t, idx) => `<span class="so-tick ${idx === 0 ? 'first' : idx === ticks.length - 1 ? 'last' : ''}" style="left:${t / axisMax * 100}%">${t}</span>`).join('')}</div><div></div>`;
   $('soChartBox').innerHTML = sos.length ? `<div class="so-grid">${soRowsHtml}${axisHtml}</div>` : '<div class="empty">No Sales Officers data.</div>';
   $('soChartBox').querySelectorAll('[data-so]').forEach(el => {
-    el.onclick = () => { $('fSo').value = el.dataset.so; go('status'); renderStatus(); };
+    el.onclick = () => openStatusFilter({ so: el.dataset.so });
   });
 
   // recent events
@@ -778,6 +803,16 @@ $('exportHist').onclick = () => {
 };
 
 /* ---------------- navigation & events ---------------- */
+function openStatusFilter(opts = {}) {
+  $('fSearch').value = opts.search || '';
+  $('fStatus').value = opts.status || '';
+  $('fEo').value = opts.eo || '';
+  $('fSo').value = opts.so || '';
+  $('fType').value = opts.type || '';
+  $('fCity').value = opts.city || '';
+  go('status');
+  renderStatus();
+}
 function go(page) {
   S.page = page;
   document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.page === page));
