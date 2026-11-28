@@ -164,19 +164,14 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
         <div class="card kpi"><div class="lbl">NON FAME (30 kW)</div><div class="val" id="kNon">–</div><div class="sub" id="kNonSub">&nbsp;</div></div>
       </div>
 
-      <div class="grid row2">
-        <div class="card fill"><h3>Online chargers over time <small id="trendNote"></small></h3><div class="chart-box"><canvas id="trendChart"></canvas></div></div>
-        <div class="card"><h3>Recent status changes <small><a href="#" id="seeAllEvents" style="color:var(--o2)">View history →</a></small></h3><div id="recentEvents"></div></div>
-      </div>
-
-      <div class="grid row3">
+      <div class="grid row3" style="margin-top:16px">
         <div class="card"><h3>Territory EO</h3>
           <table class="mini"><thead><tr><th>EO</th><th class="num">Offline</th><th class="num">Online</th><th class="num">Total</th><th class="num">Avail.</th></tr></thead><tbody id="eoTable"></tbody></table>
           <h3 style="margin-top:18px">60 kW FAME chargers</h3>
           <table class="mini"><thead><tr><th>EO</th><th class="num">Offline</th><th class="num">Online</th><th class="num">Total</th><th class="num">Avail.</th></tr></thead><tbody id="fameTable"></tbody></table>
         </div>
-        <div class="card"><h3>Sales Officers</h3><div class="chart-sm" style="height:340px"><canvas id="soChart"></canvas></div></div>
-        <div class="card"><h3>Longest offline now <small>from hourly history</small></h3><div id="longestOff"></div></div>
+        <div class="card fill"><h3>Sales Officers</h3><div class="chart-box" style="min-height:320px"><canvas id="soChart"></canvas></div></div>
+        <div class="card"><h3>Recent status changes <small><a href="#" id="seeAllEvents" style="color:var(--o2)">View history →</a></small></h3><div id="recentEvents"></div></div>
       </div>
 
       <div class="sec-title">Charging sessions <small id="dsRange"></small></div>
@@ -466,21 +461,6 @@ function renderDashboard() {
   $('eoTable').innerHTML = eoRows(ch);
   $('fameTable').innerHTML = eoRows(ch.filter(c => c.type.toUpperCase() === 'FAME'));
 
-  // trend chart
-  const h = S.data.history;
-  const tCtx = $('trendChart');
-  S.charts.trend?.destroy();
-  if (h.times.length) {
-    $('trendNote').textContent = `last ${S.days === 1 ? '24 hours' : S.days + ' days'} · ${h.times.length} hourly checks`;
-    S.charts.trend = new Chart(tCtx, { type: 'line',
-      data: { labels: h.dates.map(d => fmtT(d)), datasets: [
-        { label: 'Online', data: h.online, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,.12)', fill: true, tension: .3, pointRadius: 0, borderWidth: 2 },
-        { label: 'Offline', data: h.offline, borderColor: '#ef4444', backgroundColor: 'transparent', tension: .3, pointRadius: 0, borderWidth: 2, borderDash: [4, 3] } ] },
-      options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
-        plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, usePointStyle: true } } },
-        scales: { x: { ticks: { maxTicksLimit: 8, maxRotation: 0, color: '#94a3b8' }, grid: { display: false } }, y: { beginAtZero: true, ticks: { precision: 0, color: '#94a3b8' }, grid: { color: '#f1f0ee' } } } } });
-  } else { $('trendNote').textContent = 'appears after the first hourly checks'; tCtx.getContext('2d').clearRect(0, 0, tCtx.width, tCtx.height); }
-
   // SO chart
   const sos = uniq(ch.map(c => c.so)).map(so => ({ so, ...counts(ch.filter(c => c.so === so)) })).sort((x, y) => y.total - x.total);
   S.charts.so?.destroy();
@@ -497,12 +477,6 @@ function renderDashboard() {
       <div><div class="strong">${esc(e.name)}</div><div class="muted small">${esc(e.event)} · ${esc(e.eo)}</div></div><span class="t">${fmtT(e.time)}</span></div>`).join('')
     : '<div class="empty">No status changes recorded yet.</div>';
 
-  // longest offline
-  const offs = ch.filter(c => !c.on).sort((x, y) => (y.since?.hours || 0) - (x.since?.hours || 0)).slice(0, 8);
-  $('longestOff').innerHTML = offs.length ? offs.map(c => `<div class="ev" style="cursor:pointer" onclick="openHistory(${c.i})"><span class="dot off"></span>
-      <div><div class="strong">${esc(c.station)}</div><div class="muted small">${esc(c.ocpp)} · ${esc(c.eo)}</div></div>
-      <span class="t" style="color:var(--r);font-weight:600">${c.since ? (c.since.before ? '> ' : '') + fmtDur(c.since.hours) : '–'}</span></div>`).join('')
-    : '<div class="empty">All chargers are online 🎉</div>';
   renderDashSessions();
 }
 const nf = (v, d = 0) => (v == null || isNaN(v)) ? '–' : Number(v).toLocaleString('en-IN', { maximumFractionDigits: d, minimumFractionDigits: 0 });
