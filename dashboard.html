@@ -232,7 +232,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
     <!-- ===================== STATUS LIST ===================== -->
     <section class="page" id="page-status">
       <div class="top"><div><h1>Chargers Status List</h1><p>Present status of every charger, with how long it has been in that state</p></div>
-        <button class="btn pri" id="exportStatus">⬇ Export Excel</button></div>
+        <div style="display:flex;gap:8px;align-items:center"><button type="button" class="btn hidden" id="statusBackBtn">← Back</button><button class="btn pri" id="exportStatus">⬇ Export Excel</button></div></div>
       <div class="filters">
         <input type="search" id="fSearch" placeholder="Search station, OCPP ID, BL code, city…">
         <select id="fStatus"><option value="">All statuses</option><option>Online</option><option>Offline</option><option value="Charging">Charging now</option></select>
@@ -256,6 +256,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
       <div class="top"><div><h1>Chargers History</h1><p>Hourly log of when each charger came online and went offline</p></div>
         <button class="btn pri" id="exportHist">⬇ Export Excel</button></div>
       <div class="filters">
+        <button type="button" class="btn hidden" id="hBackBtn" title="Go back">← Back</button>
         <div class="site-pick" id="hPick">
           <button type="button" class="site-pick-btn" id="hPickBtn" aria-expanded="false">
             <span class="site-pick-val placeholder" id="hPickVal">All chargers – search or select a site</span>
@@ -320,7 +321,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
     <!-- ===================== SESSIONS ===================== -->
     <section class="page" id="page-sessions">
       <div class="top"><div><h1>Charging Sessions</h1><p>Sessions from CSMS (Billings &amp; Payments → Charging Sessions), synced every hour</p></div>
-        <button class="btn pri" id="exportSess">⬇ Export Excel</button></div>
+        <div style="display:flex;gap:8px;align-items:center"><button type="button" class="btn hidden" id="sessBackBtn">← Back</button><button class="btn pri" id="exportSess">⬇ Export Excel</button></div></div>
       <div class="filters">
         <input type="search" id="sSearch" placeholder="Search booking ID, station, charger…">
         <div class="seg" id="sRange"><button data-d="1">Today</button><button data-d="7" class="active">7 days</button><button data-d="30">30 days</button><button data-d="90">90 days</button></div>
@@ -357,7 +358,7 @@ const qs = new URLSearchParams(location.search);
 const API = (qs.get('api') || API_URL).trim();
 const DEMO = qs.get('demo') === '1';
 
-const S = { data: null, days: 7, page: 'dashboard', charts: {}, histTab: 'log', selectedOcpp: '', pickIdx: -1 };
+const S = { data: null, days: 7, page: 'dashboard', charts: {}, histTab: 'log', selectedOcpp: '', pickIdx: -1, backStack: [] };
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pct = (a, b) => b ? Math.round(a / b * 1000) / 10 : 0;
@@ -516,7 +517,7 @@ function renderDashboard() {
   $('cardOn').onclick = () => openStatusFilter({ status: 'Online' });
   $('cardOff').onclick = () => openStatusFilter({ status: 'Offline' });
   $('cardPct').onclick = () => {
-    $('hEo').value = ''; go('history'); setHistoryCharger('');
+    $('hEo').value = ''; go('history'); setHistoryCharger('', { noPush: true });
     document.querySelector("#hAllTabs button[data-t='matrix']")?.click();
   };
   $('cardFame').onclick = () => openStatusFilter({ type: fameType });
@@ -656,8 +657,10 @@ function updatePickLabel() {
     clr.classList.add('hidden');
   }
 }
-function setHistoryCharger(ocpp) {
-  S.selectedOcpp = ocpp || '';
+function setHistoryCharger(ocpp, opts = {}) {
+  const next = ocpp || '';
+  if (!opts.noPush && S.page === 'history' && next !== S.selectedOcpp) pushNav();
+  S.selectedOcpp = next;
   updatePickLabel();
   closeSitePick();
   renderHistory();
@@ -701,6 +704,7 @@ function renderHistory() {
   $('hSingle').classList.toggle('hidden', !c);
   $('hAll').classList.toggle('hidden', !!c);
   $('hEo').classList.toggle('hidden', !!c);
+  updateBackButtons();
   if (c) renderSingle(c); else renderAllHist();
 }
 function renderSingle(c) {
@@ -802,7 +806,7 @@ function renderSnap() {
 function openHistory(i) {
   const c = S.data.chargers[i];
   go('history');
-  setHistoryCharger(c ? c.ocpp : '');
+  setHistoryCharger(c ? c.ocpp : '', { noPush: true });
 }
 
 /* ---------------- sessions page ---------------- */
@@ -896,15 +900,46 @@ function openStatusFilter(opts = {}) {
   go('status');
   renderStatus();
 }
-function go(page) {
+function pushNav() {
+  const ocpp = S.page === 'history' ? S.selectedOcpp : '';
+  const top = S.backStack[S.backStack.length - 1];
+  if (top && top.page === S.page && top.ocpp === ocpp) return;
+  S.backStack.push({ page: S.page, ocpp });
+  if (S.backStack.length > 20) S.backStack.shift();
+}
+function updateBackButtons() {
+  const hasStack = S.backStack.length > 0;
+  $('hBackBtn').classList.toggle('hidden', !(S.selectedOcpp || hasStack));
+  $('statusBackBtn').classList.toggle('hidden', !hasStack);
+  $('sessBackBtn').classList.toggle('hidden', !hasStack);
+}
+function goBack() {
+  if (S.backStack.length) {
+    const prev = S.backStack.pop();
+    S.selectedOcpp = prev.ocpp || '';
+    updatePickLabel();
+    go(prev.page, { noPush: true });
+    if (prev.page === 'history') renderHistory();
+    return;
+  }
+  if (S.page === 'history' && S.selectedOcpp) {
+    setHistoryCharger('', { noPush: true });
+    return;
+  }
+  go('dashboard', { noPush: true });
+}
+function go(page, opts = {}) {
+  if (!opts.noPush && page !== S.page) pushNav();
   S.page = page;
   document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.page === page));
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + page));
   history.replaceState(null, '', location.pathname + location.search + '#' + page);
+  updateBackButtons();
   window.scrollTo(0, 0);
 }
+['hBackBtn', 'statusBackBtn', 'sessBackBtn'].forEach(id => $(id).onclick = goBack);
 document.querySelectorAll('.nav button').forEach(b => b.onclick = () => go(b.dataset.page));
-$('seeAllEvents').onclick = e => { e.preventDefault(); go('history'); setHistoryCharger(''); };
+$('seeAllEvents').onclick = e => { e.preventDefault(); go('history'); setHistoryCharger('', { noPush: true }); };
 ['fSearch', 'fStatus', 'fEo', 'fSo', 'fType', 'fCity'].forEach(id => $(id).addEventListener('input', renderStatus));
 $('hPickBtn').onclick = () => $('hPickDrop').classList.contains('hidden') ? openSitePick() : closeSitePick();
 $('hPickClr').onclick = e => { e.stopPropagation(); setHistoryCharger(''); };
