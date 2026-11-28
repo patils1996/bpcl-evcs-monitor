@@ -60,10 +60,27 @@ button,input,select{font:inherit;color:inherit}
 .kpi.on .val{color:var(--g)}.kpi.off .val{color:var(--r)}.kpi.acc{background:var(--o-bg);border-color:var(--o-bd)}.kpi.acc .val{color:var(--o2)}
 .bar{height:6px;border-radius:6px;background:var(--r-bg);overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--g);border-radius:6px}
 .row2{grid-template-columns:2fr 1fr;margin-top:16px}
-.row3{grid-template-columns:1fr 1fr 1fr;margin-top:16px}
+.row3{grid-template-columns:1.05fr 1.45fr .95fr;margin-top:16px}
 .chart-box{position:relative;height:260px}
 .card.fill{display:flex;flex-direction:column}.card.fill .chart-box{flex:1;min-height:260px;height:auto}
 .chart-sm{position:relative;height:220px}
+.so-grid{display:grid;grid-template-columns:minmax(108px,122px) 1fr auto;align-items:center;column-gap:10px;width:100%}
+.so-lbl{display:flex;align-items:center;gap:7px;min-width:0;cursor:pointer;padding:6px 0}
+.so-ico{width:24px;height:24px;border-radius:6px;background:#eef4ff;display:grid;place-items:center;flex:none}
+.so-name{font-weight:600;font-size:12.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.so-track{position:relative;height:48px;display:flex;align-items:center;border-left:1px solid #cbd5e1;cursor:pointer}
+.so-gl{position:absolute;top:0;bottom:0;width:1px;background:#f1f0ee;pointer-events:none}
+.so-bar{position:relative;z-index:1;display:flex;height:30px;border-radius:5px;overflow:hidden;transition:filter .15s}
+.so-track:hover .so-bar{filter:brightness(.97)}
+.so-on{background:#10b981;color:#fff;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+.so-off{background:#ef4444;color:#fff;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+.so-pills{display:flex;align-items:center;gap:6px;cursor:pointer}
+.so-tot{min-width:34px;text-align:center;padding:4px 7px;border-radius:7px;background:#eef4ff;color:var(--ink);font-weight:700;font-size:12px;font-variant-numeric:tabular-nums}
+.so-pct{min-width:52px;text-align:center;padding:4px 7px;border-radius:7px;font-weight:700;font-size:12px;font-variant-numeric:tabular-nums}
+.so-pct.good{background:#dcfce7;color:#15803d}.so-pct.warn{background:#fef3c7;color:#b45309}.so-pct.bad{background:#fee2e2;color:#b91c1c}
+.so-axis{position:relative;height:22px;border-top:1px solid #e2e8f0}
+.so-tick{position:absolute;top:5px;transform:translateX(-50%);font-size:11px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.so-tick.first{transform:translateX(-2px)}.so-tick.last{transform:translateX(-100%)}
 
 table{width:100%;border-collapse:collapse}
 th{font-size:12px;color:var(--ink2);font-weight:600;text-align:left;padding:9px 10px;border-bottom:1px solid var(--bd);background:#fafaf9;position:sticky;top:0;z-index:1;white-space:nowrap}
@@ -71,7 +88,8 @@ td{padding:9px 10px;border-bottom:1px solid #f1f0ee;vertical-align:middle}
 tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
 .num{text-align:right;font-variant-numeric:tabular-nums}
 .tbl-wrap{overflow:auto;max-height:640px;border:1px solid var(--bd);border-radius:12px;background:#fff}
-.mini td,.mini th{padding:7px 8px}
+.mini td,.mini th{padding:7px 6px}
+.mini td:first-child{white-space:nowrap}
 .tot td{font-weight:700;background:var(--o-bg)}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap}
 .pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
@@ -170,7 +188,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
           <h3 style="margin-top:18px">60 kW FAME chargers</h3>
           <table class="mini"><thead><tr><th>EO</th><th class="num">Offline</th><th class="num">Online</th><th class="num">Total</th><th class="num">Avail.</th></tr></thead><tbody id="fameTable"></tbody></table>
         </div>
-        <div class="card fill"><h3>Sales Officers</h3><div class="chart-box" style="min-height:320px"><canvas id="soChart"></canvas></div></div>
+        <div class="card fill"><h3>Sales Officers <small><span style="color:var(--g)">●</span> Online &nbsp;<span style="color:var(--r)">●</span> Offline</small></h3><div id="soChartBox" style="flex:1;display:flex;align-items:center"></div></div>
         <div class="card"><h3>Recent status changes <small><a href="#" id="seeAllEvents" style="color:var(--o2)">View history →</a></small></h3><div id="recentEvents"></div></div>
       </div>
 
@@ -463,13 +481,33 @@ function renderDashboard() {
 
   // SO chart
   const sos = uniq(ch.map(c => c.so)).map(so => ({ so, ...counts(ch.filter(c => c.so === so)) })).sort((x, y) => y.total - x.total);
-  S.charts.so?.destroy();
-  S.charts.so = new Chart($('soChart'), { type: 'bar',
-    data: { labels: sos.map(x => x.so), datasets: [
-      { label: 'Online', data: sos.map(x => x.on), backgroundColor: '#10b981', borderRadius: 4 },
-      { label: 'Offline', data: sos.map(x => x.off), backgroundColor: '#ef4444', borderRadius: 4 } ] },
-    options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, usePointStyle: true } } },
-      scales: { x: { stacked: true, ticks: { precision: 0, color: '#94a3b8' }, grid: { color: '#f1f0ee' } }, y: { stacked: true, grid: { display: false } } } } });
+  const maxTot = Math.max(...sos.map(x => x.total), 1);
+  const step = maxTot <= 10 ? 2 : maxTot <= 30 ? 5 : maxTot <= 60 ? 10 : maxTot <= 120 ? 20 : 25;
+  const axisMax = Math.max(Math.ceil(maxTot / step) * step, step);
+  const ticks = [];
+  for (let t = 0; t <= axisMax; t += step) ticks.push(t);
+  const userIcon = '<svg width="13" height="13" viewBox="0 0 24 24" fill="#1d4ed8"><path d="M12 12a4.5 4.5 0 1 0-4.5-4.5A4.5 4.5 0 0 0 12 12Zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5Z"/></svg>';
+  const glHtml = ticks.slice(1).map(t => `<span class="so-gl" style="left:${t / axisMax * 100}%"></span>`).join('');
+  const soRowsHtml = sos.map(x => {
+    const bw = x.total / axisMax * 100;
+    const onW = x.total ? x.on / x.total * 100 : 0;
+    const offW = x.total ? x.off / x.total * 100 : 0;
+    const av = pct(x.on, x.total);
+    const avCls = av >= 50 ? 'good' : av >= 40 ? 'warn' : 'bad';
+    const tip = `${esc(x.so)}: ${x.on} online, ${x.off} offline (${x.total} total, ${av.toFixed(1)}%)`;
+    const soAttr = esc(x.so);
+    return `<div class="so-lbl" data-so="${soAttr}" title="${tip}"><span class="so-ico">${userIcon}</span><span class="so-name">${soAttr}</span></div>` +
+      `<div class="so-track" data-so="${soAttr}" title="${tip}">${glHtml}<div class="so-bar" style="width:${bw}%">` +
+      `${x.on ? `<span class="so-on" style="width:${onW}%">${(x.on / axisMax * 100) >= 6 ? x.on : ''}</span>` : ''}` +
+      `${x.off ? `<span class="so-off" style="width:${offW}%">${(x.off / axisMax * 100) >= 6 ? x.off : ''}</span>` : ''}` +
+      `</div></div>` +
+      `<div class="so-pills" data-so="${soAttr}" title="${tip}"><span class="so-tot">${x.total}</span><span class="so-pct ${avCls}">${av.toFixed(1)}%</span></div>`;
+  }).join('');
+  const axisHtml = `<div></div><div class="so-axis">${ticks.map((t, idx) => `<span class="so-tick ${idx === 0 ? 'first' : idx === ticks.length - 1 ? 'last' : ''}" style="left:${t / axisMax * 100}%">${t}</span>`).join('')}</div><div></div>`;
+  $('soChartBox').innerHTML = sos.length ? `<div class="so-grid">${soRowsHtml}${axisHtml}</div>` : '<div class="empty">No Sales Officers data.</div>';
+  $('soChartBox').querySelectorAll('[data-so]').forEach(el => {
+    el.onclick = () => { $('fSo').value = el.dataset.so; go('status'); renderStatus(); };
+  });
 
   // recent events
   const log = (S.data.log || []).slice().sort((x, y) => parseT(y.time) - parseT(x.time)).slice(0, 8);
