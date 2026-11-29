@@ -2,8 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1c1917">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="EVCS Monitor">
 <title>BPCL EVCS Monitor – Belgaum Retail Territory</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -17,26 +25,31 @@
   --f:'Outfit',system-ui,sans-serif;--fd:'Plus Jakarta Sans',system-ui,sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:var(--f);background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45}
-button,input,select{font:inherit;color:inherit}
-.app{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
+html,body{max-width:100%;overflow-x:clip}
+body{font-family:var(--f);background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
 
 /* ---------- sidebar ---------- */
-.side{background:var(--side);color:#e7e5e4;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:20px 14px}
-.brand{display:flex;gap:10px;align-items:center;padding:4px 8px 22px}
+.side{background:var(--side);color:#e7e5e4;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:20px 14px;z-index:20}
+.brand{display:flex;gap:10px;align-items:center;padding:4px 8px 22px;min-width:0}
 .logo{width:38px;height:38px;border-radius:10px;background:var(--o);display:grid;place-items:center;flex:none}
-.brand b{font-family:var(--fd);font-size:15px;display:block;color:#fff}
-.brand small{color:#a8a29e;font-size:12px}
+.brand b{font-family:var(--fd);font-size:15px;display:block;color:#fff;white-space:nowrap}
+.brand small{color:#a8a29e;font-size:12px;display:block}
 .nav{display:flex;flex-direction:column;gap:4px}
 .nav button{display:flex;align-items:center;gap:11px;padding:11px 12px;border:0;background:none;border-radius:10px;color:#d6d3d1;cursor:pointer;text-align:left;font-weight:500;font-size:14.5px}
 .nav button svg{width:19px;height:19px;flex:none;opacity:.85}
+.nav button .lbl-mob{display:none}
 .nav button:hover{background:var(--side2);color:#fff}
 .nav button.active{background:var(--o);color:#fff}
 .nav button.active svg{opacity:1}
-.side-foot{margin-top:auto;padding:14px 10px 4px;border-top:1px solid #44403c;font-size:12.5px;color:#a8a29e}
-.side-foot b{color:#fff;font-weight:600;display:block;font-size:13.5px;margin:2px 0 10px}
-.btn-side{width:100%;padding:9px;border-radius:9px;border:1px solid #57534e;background:var(--side2);color:#fff;cursor:pointer;font-weight:600}
+.side-foot{margin-top:auto;padding:14px 10px 4px;border-top:1px solid #44403c;font-size:12.5px;color:#a8a29e;display:flex;flex-direction:column;gap:8px}
+.upd-wrap{min-width:0}
+.side-foot b{color:#fff;font-weight:600;display:block;font-size:13.5px;margin-top:2px}
+.btn-side{width:100%;padding:9px 10px;border-radius:9px;border:1px solid #57534e;background:var(--side2);color:#fff;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .btn-side:hover{border-color:var(--o)}
+.btn-side.install-btn{border-color:var(--o);background:rgba(249,115,22,.16);color:#fed7aa}
+.btn-side.install-btn:hover{background:var(--o);color:#fff}
 .live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--g);margin-right:6px;box-shadow:0 0 0 3px rgba(16,185,129,.25)}
 
 /* ---------- main ---------- */
@@ -47,7 +60,9 @@ button,input,select{font:inherit;color:inherit}
 .alert{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;border-radius:12px;padding:12px 14px;margin-bottom:16px;display:none}
 .alert.show{display:block}
 .demo{background:#fefce8;border-color:#fde68a;color:#854d0e}
-.page{display:none}.page.active{display:block}
+.page{display:none;min-width:0}.page.active{display:block}
+.card,.kpi,.top-main,.so-grid,.hbars,.grid{min-width:0}
+.mini-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
 
 .grid{display:grid;gap:16px}
 .kpis{grid-template-columns:repeat(6,minmax(0,1fr))}
@@ -162,17 +177,10 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
 .empty{padding:40px;text-align:center;color:var(--mut)}
 .hidden{display:none!important}
 
-@media (max-width:1200px){.kpis,.kpis.s5{grid-template-columns:repeat(3,1fr)}.row3{grid-template-columns:1fr 1fr}.hist-head{grid-template-columns:repeat(2,1fr)}}
-@media (max-width:860px){
-  .app{grid-template-columns:1fr}.side{position:sticky;height:auto;flex-direction:row;align-items:center;padding:10px;gap:8px;z-index:5;overflow-x:auto}
-  .brand{padding:0 6px}.brand small,.side-foot{display:none}.nav{flex-direction:row}.nav button span{display:none}
-  .main{padding:16px}.row2,.row3{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}
-}
 .csms-strip{display:grid;grid-template-columns:1.5fr repeat(6,minmax(0,1fr));gap:10px;align-items:stretch;margin:0 0 16px;padding:14px 16px;border:1px solid var(--o-bd);background:var(--o-bg);border-radius:14px}
 .csms-strip .ttl{font-family:var(--fd);font-weight:800;font-size:14px;margin-right:6px;align-self:center}
 .csms-strip .ttl small{display:block;font-family:var(--f);font-weight:500;color:var(--ink2);font-size:12px}
 .csms-strip .it{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:8px 12px;min-width:0}
-@media (max-width:1200px){.csms-strip{grid-template-columns:repeat(3,1fr)}.csms-strip .ttl{grid-column:1/-1}}
 .csms-strip .it b{display:block;font-family:var(--fd);font-size:19px;font-variant-numeric:tabular-nums}
 .csms-strip .it span{color:var(--ink2);font-size:12px}
 .hbars .hb{display:grid;grid-template-columns:minmax(120px,190px) 1fr 44px;gap:10px;align-items:center;padding:6px 0;cursor:pointer}
@@ -183,12 +191,11 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
 .hbars .n{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
 .cbadge{display:inline-flex;align-items:center;gap:4px;margin-top:4px;padding:2px 8px;border-radius:999px;background:#fff7ed;color:#c2410c;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap}
 .top-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 28px}
-.top-item{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;border:1px solid #f1f0ee;cursor:pointer;transition:background .15s,border-color .15s}
+.top-item{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;border:1px solid #f1f0ee;cursor:pointer;transition:background .15s,border-color .15s;min-width:0}
 .top-item:hover{background:var(--o-bg);border-color:var(--o-bd)}
 .top-rk{width:24px;height:24px;border-radius:7px;background:#f1f0ee;color:var(--ink2);font-family:var(--fd);font-weight:800;font-size:12px;display:grid;place-items:center;flex:none}
 .top-rk.top3{background:var(--o-bg);color:var(--o2)}
 .top-main{min-width:0;flex:1}
-@media (max-width:860px){.top-grid{grid-template-columns:1fr}}
 .modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:flex-start;justify-content:center;z-index:50;padding:40px 16px;overflow:auto}
 .modal-bg.show{display:flex}
 .modal{background:#fff;border-radius:16px;width:min(640px,100%);padding:22px 24px;box-shadow:0 20px 50px rgba(0,0,0,.2)}
@@ -198,15 +205,113 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
 .modal input,.modal select,.modal textarea{width:100%;padding:9px 11px;border:1px solid var(--bd);border-radius:10px;background:#fff;font:inherit}
 .modal textarea{min-height:76px;resize:vertical}
 .modal .full{grid-column:1/-1}
-.modal .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;align-items:center}
+.modal .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;align-items:center;flex-wrap:wrap}
 .modal .err{color:#b91c1c;font-weight:600;margin-right:auto;font-size:13px}
 .modal .remarks{white-space:pre-wrap;background:#fafaf9;border:1px solid var(--bd);border-radius:10px;padding:10px;font-size:12.5px;max-height:160px;overflow:auto}
-@media (max-width:640px){.modal .grid2{grid-template-columns:1fr}}
 .toast{position:fixed;right:22px;bottom:22px;background:#0f172a;color:#fff;padding:12px 16px;border-radius:12px;font-weight:600;z-index:60;display:none;max-width:360px}
 .toast.show{display:block}
 .pill.srcapp{color:#6d28d9;background:#ede9fe}
 .btn.sm{padding:5px 10px;font-size:12.5px}
-#syncNote{display:block;color:#a8a29e;font-size:11.5px;margin:-6px 0 10px}
+#syncNote{display:block;color:#a8a29e;font-size:11.5px;margin-top:2px;line-height:1.25}
+.install-modal{width:min(440px,100%);text-align:left}
+.install-head{display:flex;gap:14px;align-items:center}
+.install-icon{width:54px;height:54px;border-radius:14px;flex:none;box-shadow:0 6px 16px rgba(249,115,22,.28)}
+.install-steps{background:#fafaf9;border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin-top:14px;font-size:13.5px;color:var(--ink2);line-height:1.55}
+.install-steps b{color:var(--ink)}
+
+/* ---------- responsive breakpoints (all resolutions) ---------- */
+@media (max-width:1240px){
+  .app{grid-template-columns:220px minmax(0,1fr)}
+  .kpis,.kpis.s5{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .row3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .row3 > .card:last-child{grid-column:1/-1}
+  .hist-head{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .csms-strip{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .csms-strip .ttl{grid-column:1/-1}
+}
+@media (max-width:900px){
+  .app{grid-template-columns:1fr}
+  .side{position:sticky;top:0;height:auto;flex-direction:row;align-items:center;justify-content:space-between;padding:9px 14px;padding-top:calc(9px + env(safe-area-inset-top));gap:10px;z-index:30;box-shadow:0 2px 10px rgba(0,0,0,.14)}
+  .brand{padding:0;gap:9px;flex:1;min-width:0}
+  .logo{width:34px;height:34px;border-radius:9px}
+  .brand b{font-size:14px;overflow:hidden;text-overflow:ellipsis}
+  .brand small{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nav{position:fixed;bottom:0;left:0;right:0;z-index:35;background:var(--side);border-top:1px solid #44403c;flex-direction:row;justify-content:space-around;gap:2px;padding:5px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(0,0,0,.18)}
+  .nav button{flex:1;min-width:0;flex-direction:column;justify-content:center;align-items:center;gap:3px;padding:6px 2px;font-size:11px;font-weight:600;border-radius:9px;text-align:center}
+  .nav button svg{width:20px;height:20px}
+  .nav button .lbl-full{display:none}
+  .nav button .lbl-mob{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .side-foot{display:flex;flex-direction:row;align-items:center;gap:8px;margin-top:0;padding:0;border-top:0;flex:none}
+  .upd-wrap{text-align:right;font-size:11px;line-height:1.2}
+  .upd-wrap .live-dot{width:7px;height:7px;margin-right:4px;box-shadow:none}
+  .side-foot b{font-size:11.5px;margin:0;white-space:nowrap}
+  #syncNote{font-size:10px;margin-top:1px;white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis}
+  .btn-side{width:auto;padding:7px 10px;font-size:12px;min-height:36px;white-space:nowrap}
+  .main{padding:16px 16px calc(82px + env(safe-area-inset-bottom))}
+  .row2,.row3,.top-grid{grid-template-columns:minmax(0,1fr)}
+  .hist-head{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hist-head > .card:first-child{grid-column:1/-1}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpis.s5{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .site-pick{min-width:0;width:100%}
+}
+@media (max-width:720px){
+  .side{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:auto auto;align-items:center;column-gap:8px;row-gap:7px;padding:9px 12px;padding-top:calc(9px + env(safe-area-inset-top))}
+  .brand{grid-column:1;grid-row:1;padding:0;min-width:0}
+  .side-foot{display:contents}
+  #installSideBtn{grid-column:2;grid-row:1;padding:6px 10px;font-size:12px;min-height:34px}
+  #refreshBtn{grid-column:3;grid-row:1;padding:6px 10px;font-size:12px;min-height:34px}
+  .upd-wrap{grid-column:1/-1;grid-row:2;display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:6px;border-top:1px solid #332e2a;font-size:11.5px;text-align:left;min-width:0;flex-wrap:wrap}
+  .upd-main{display:inline-flex;align-items:center;gap:5px;min-width:0}
+  #syncNote{max-width:none;margin-top:0;font-size:11px;margin-left:auto}
+}
+@media (max-width:640px){
+  .main{padding:14px 12px calc(82px + env(safe-area-inset-bottom))}
+  .top{gap:10px;margin-bottom:14px;align-items:flex-start}
+  .top h1{font-size:21px}
+  .top p{font-size:13px}
+  .sec-title{margin:20px 0 10px;flex-wrap:wrap}
+  .kpis,.kpis.s5{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .kpis.s5 > .kpi:last-child{grid-column:1/-1}
+  .kpi{padding:13px 14px;border-radius:14px}
+  .kpi .lbl{font-size:12.5px}
+  .kpi .val{font-size:clamp(20px,5.6vw,26px);overflow-wrap:anywhere}
+  .kpi .sub{font-size:12px}
+  .card{padding:14px;border-radius:14px}
+  .card h3{flex-wrap:wrap;font-size:14.5px;margin-bottom:10px}
+  .csms-strip{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px}
+  .csms-strip .it{padding:8px 10px}
+  .csms-strip .it b{font-size:clamp(16px,4.5vw,19px);overflow-wrap:anywhere}
+  .filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .filters input,.filters select{width:100%;min-width:0!important;font-size:16px;padding:9px 10px}
+  .filters input[type=search],.filters .site-pick,.filters .seg,.filters #hBackBtn,.filters .count,.filters label,.filters #snapTime{grid-column:1/-1;width:100%;min-width:0!important}
+  .filters .count{margin-left:0}
+  .site-pick-drop{max-width:calc(100vw - 24px)}
+  .site-pick-search-wrap input{font-size:16px}
+  .seg,.sub-tabs.seg{display:flex;width:100%;max-width:100%}
+  .seg button{flex:1;min-width:0;padding:8px 4px;font-size:12px;white-space:normal;line-height:1.2;text-align:center}
+  .so-grid{grid-template-columns:minmax(78px,98px) minmax(80px,1fr) auto;column-gap:6px}
+  .so-ico{width:20px;height:20px}
+  .so-name{font-size:12px}
+  .so-track{height:42px}
+  .so-bar{height:26px}
+  .so-on,.so-off{font-size:11px}
+  .so-tot{min-width:28px;padding:3px 5px;font-size:11.5px}
+  .so-pct{min-width:44px;padding:3px 5px;font-size:11.5px}
+  .hbars .hb{grid-template-columns:minmax(88px,118px) minmax(40px,1fr) 34px;gap:8px}
+  .tbl-wrap{max-height:62vh}
+  .modal-bg{padding:12px;align-items:flex-end}
+  .modal{padding:18px 16px;border-radius:16px;max-height:90dvh;overflow:auto}
+  .modal .grid2{grid-template-columns:1fr}
+  .modal input,.modal select,.modal textarea{font-size:16px}
+  .toast{left:12px;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));max-width:none;text-align:center}
+}
+@media (max-width:440px){
+  .side{padding:8px 10px;padding-top:calc(8px + env(safe-area-inset-top));column-gap:6px}
+  .brand small,.ref-txt{display:none}
+  #installSideBtn{padding:6px 8px;font-size:11.5px}
+  .mini th,.mini td{padding:6px 4px;font-size:12.5px}
+}
 </style>
 </head>
 <body>
@@ -217,17 +322,19 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
       <div><b>BPCL EVCS Monitor</b><small>Belgaum Retail Territory</small></div>
     </div>
     <nav class="nav">
-      <button data-page="dashboard" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>Dashboard</span></button>
-      <button data-page="status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1.2" fill="currentColor"/><circle cx="3.5" cy="12" r="1.2" fill="currentColor"/><circle cx="3.5" cy="18" r="1.2" fill="currentColor"/></svg><span>Chargers Status List</span></button>
-      <button data-page="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg><span>Chargers History</span></button>
-      <button data-page="sessions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="10" height="18" rx="2"/><path d="M14 9h2.5a1.5 1.5 0 0 1 1.5 1.5V16a1.5 1.5 0 0 0 3 0V8l-3-3"/><path d="M9 7.5 7 11h4l-2 3.5"/></svg><span>Charging Sessions</span></button>
-      <button data-page="complaints"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/><path d="M12 8v4.5"/><circle cx="12" cy="15.6" r=".6" fill="currentColor"/></svg><span>Complaint Management</span></button>
+      <button data-page="dashboard" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span class="lbl-full">Dashboard</span><span class="lbl-mob">Home</span></button>
+      <button data-page="status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1.2" fill="currentColor"/><circle cx="3.5" cy="12" r="1.2" fill="currentColor"/><circle cx="3.5" cy="18" r="1.2" fill="currentColor"/></svg><span class="lbl-full">Chargers Status List</span><span class="lbl-mob">Status</span></button>
+      <button data-page="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg><span class="lbl-full">Chargers History</span><span class="lbl-mob">History</span></button>
+      <button data-page="sessions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="10" height="18" rx="2"/><path d="M14 9h2.5a1.5 1.5 0 0 1 1.5 1.5V16a1.5 1.5 0 0 0 3 0V8l-3-3"/><path d="M9 7.5 7 11h4l-2 3.5"/></svg><span class="lbl-full">Charging Sessions</span><span class="lbl-mob">Sessions</span></button>
+      <button data-page="complaints"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/><path d="M12 8v4.5"/><circle cx="12" cy="15.6" r=".6" fill="currentColor"/></svg><span class="lbl-full">Complaint Management</span><span class="lbl-mob">Complaints</span></button>
     </nav>
     <div class="side-foot">
-      <span class="live-dot"></span>Last updated
-      <b id="lastUpdated">Loading…</b>
-      <span id="syncNote"></span>
-      <button class="btn-side" id="refreshBtn">⟳ Refresh</button>
+      <div class="upd-wrap">
+        <span class="upd-main"><span class="live-dot"></span><span class="upd-lbl">Last updated</span><b id="lastUpdated">Loading…</b></span>
+        <span id="syncNote"></span>
+      </div>
+      <button class="btn-side install-btn hidden" id="installSideBtn" title="Install BPCL EVCS Monitor app">⬇ Install App</button>
+      <button class="btn-side" id="refreshBtn"><span class="ref-ico">⟳</span><span class="ref-txt"> Refresh</span></button>
     </div>
   </aside>
 
@@ -248,9 +355,9 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
 
       <div class="grid row3" style="margin-top:16px">
         <div class="card"><h3>Territory EO</h3>
-          <table class="mini"><thead><tr><th>EO</th><th class="num">Offline</th><th class="num">Online</th><th class="num">Total</th><th class="num">Avail.</th></tr></thead><tbody id="eoTable"></tbody></table>
+          <div class="mini-wrap"><table class="mini"><thead><tr><th>EO</th><th class="num">Offline</th><th class="num">Online</th><th class="num">Total</th><th class="num">Avail.</th></tr></thead><tbody id="eoTable"></tbody></table></div>
           <h3 style="margin-top:18px">60 kW FAME chargers</h3>
-          <table class="mini"><thead><tr><th>EO</th><th class="num">Offline</th><th class="num">Online</th><th class="num">Total</th><th class="num">Avail.</th></tr></thead><tbody id="fameTable"></tbody></table>
+          <div class="mini-wrap"><table class="mini"><thead><tr><th>EO</th><th class="num">Offline</th><th class="num">Online</th><th class="num">Total</th><th class="num">Avail.</th></tr></thead><tbody id="fameTable"></tbody></table></div>
         </div>
         <div class="card fill"><h3>Sales Officers <small><span style="color:var(--g)">●</span> Online &nbsp;<span style="color:var(--r)">●</span> Offline</small></h3><div id="soChartBox" style="flex:1;display:flex;align-items:center"></div></div>
         <div class="card"><h3>Recent status changes <small><a href="#" id="seeAllEvents" style="color:var(--o2)">View history →</a></small></h3><div id="recentEvents"></div></div>
@@ -473,6 +580,22 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
   </div>
   <div class="actions"><span class="err" id="upErr"></span><button class="btn" data-close>Cancel</button><button class="btn pri" id="upSave">Save update</button></div>
 </div></div>
+
+<!-- Install App prompt -->
+<div class="modal-bg" id="installModal"><div class="modal install-modal" role="dialog" aria-labelledby="installTitle">
+  <div class="install-head">
+    <img class="install-icon" src="./icons/icon-192.png" alt="BPCL EVCS Monitor" width="54" height="54">
+    <div>
+      <h2 id="installTitle">Install BPCL EVCS Monitor</h2>
+      <p class="muted small" id="installSub">Add this dashboard to your home screen or desktop for 1-tap access and full-screen view.</p>
+    </div>
+  </div>
+  <div class="install-steps hidden" id="installSteps"></div>
+  <div class="actions">
+    <button class="btn" id="installDismissBtn">Not now</button>
+    <button class="btn pri hidden" id="installNowBtn">⬇ Install App</button>
+  </div>
+</div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -486,6 +609,8 @@ const API = (qs.get('api') || API_URL).trim();
 const DEMO = qs.get('demo') === '1';
 
 const S = { data: null, days: 7, page: 'dashboard', charts: {}, histTab: 'log', selectedOcpp: '', pickIdx: -1, backStack: [], todayMode: false, monthMode: false };
+let serverSkewMs = 0;
+const nowMs = () => Date.now() + serverSkewMs;
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pct = (a, b) => b ? Math.round(a / b * 1000) / 10 : 0;
@@ -510,6 +635,11 @@ const fmtDur = h => { if (h == null || isNaN(h)) return '–'; if (h < 1) return
   if (h < 48) return (Math.round(h * 10) / 10) + ' h'; const d = Math.floor(h / 24); return `${d} d ${Math.round(h - d * 24)} h`; };
 
 /* ---------------- loading ---------------- */
+function setRefreshLoading(loading) {
+  const b = $('refreshBtn');
+  b.disabled = !!loading;
+  b.innerHTML = loading ? '<span class="ref-ico">⟳</span><span class="ref-txt"> Loading…</span>' : '<span class="ref-ico">⟳</span><span class="ref-txt"> Refresh</span>';
+}
 function jsonp(url) {
   return new Promise((resolve, reject) => {
     const cb = '__evcs' + Math.random().toString(36).slice(2), s = document.createElement('script');
@@ -521,14 +651,30 @@ function jsonp(url) {
     document.head.appendChild(s);
   });
 }
+async function fetchJsonWithTimeout(url, ms = 20000) {
+  const ac = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = ac ? setTimeout(() => ac.abort(), ms) : null;
+  try {
+    const r = await fetch(url, { cache: 'no-store', redirect: 'follow', signal: ac ? ac.signal : undefined });
+    return await r.json();
+  } finally { if (timer) clearTimeout(timer); }
+}
 async function fetchData(days) {
   if (DEMO) return demoData(days);
-  const url = `${API}${API.includes('?') ? '&' : '?'}action=all&days=${days}&_=${Date.now()}`;
-  let d;
-  try { const r = await fetch(url, { cache: 'no-store' }); d = await r.json(); }
-  catch (_) { d = await jsonp(url); }
-  if (!d || d.ok === false) throw new Error((d && d.error) || 'Invalid data from Google Sheet.');
-  return d;
+  const base = `${API}${API.includes('?') ? '&' : '?'}action=all&days=${days}`;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const url = `${base}&_=${Date.now()}_${attempt}`;
+    try {
+      let d;
+      try { d = await fetchJsonWithTimeout(url, 20000); }
+      catch (_) { d = await jsonp(url); }
+      if (!d || d.ok === false) throw new Error((d && d.error) || 'Invalid data from Google Sheet.');
+      return d;
+    } catch (err) {
+      if (attempt === 1) throw err;
+      await new Promise(r => setTimeout(r, 1000));
+    }
+  }
 }
 const CACHE_KEY = d => 'evcs_cache_v2_' + d;
 function readCache(days) { try { const c = JSON.parse(localStorage.getItem(CACHE_KEY(days)) || 'null'); return c && c.data ? c : null; } catch (_) { return null; } }
@@ -536,32 +682,39 @@ function writeCache(days, d) { try { localStorage.setItem(CACHE_KEY(days), JSON.
 let loadSeq = 0;
 async function load(days = S.days) {
   const seq = ++loadSeq;
-  $('refreshBtn').textContent = 'Loading…';
-  // 1) show the last saved copy instantly (if any), 2) then replace it with fresh data
-  if (!DEMO && (!S.data || days !== S.days)) {
-    const c = readCache(days);
-    if (c) {
-      try { const d = JSON.parse(JSON.stringify(c.data)); S.days = days; prepare(d); S.data = d; renderAll();
-        $('syncNote').textContent = 'Showing saved copy – updating…'; } catch (_) {}
-    }
-  } else if (!DEMO) $('syncNote').textContent = 'Updating…';
+  setRefreshLoading(true);
+  if (!DEMO) $('syncNote').textContent = S.data ? 'Updating…' : 'Fetching live data…';
   try {
     const d = await fetchData(days);
     if (seq !== loadSeq) return;                     // a newer request was started – ignore this answer
+    if (!DEMO && d.built_at) {
+      const built = parseT(d.built_at);
+      serverSkewMs = (!isNaN(built) && Math.abs(+built - Date.now()) > 36e5) ? (+built - Date.now()) : 0;
+    } else serverSkewMs = 0;
     if (!DEMO) writeCache(days, JSON.parse(JSON.stringify(d)));
     S.days = days;
     prepare(d);
     S.data = d;
     hideAlert();
-    $('syncNote').textContent = d.built_at ? `Data built ${fmtT(d.built_at)}` : '';
+    $('syncNote').textContent = d.built_at ? `Built ${fmtT(d.built_at)}` : '';
     if (DEMO) showAlert('Preview mode: showing generated sample data, not real CSMS data.', true);
     else if (!d.history) showAlert('History is not available yet – deploy the new <b>Code.gs</b> in Apps Script (Deploy → Manage deployments → Edit → New version). Current status is shown.');
     renderAll();
   } catch (e) {
     if (seq !== loadSeq) return;
-    showAlert(`Could not load data: ${esc(e.message)}${S.data ? ' – showing the last saved copy.' : ''} <a href="#" onclick="load();return false" style="color:inherit;font-weight:700">Retry</a>`);
-    $('syncNote').textContent = S.data ? 'Offline copy' : '';
-  } finally { if (seq === loadSeq) $('refreshBtn').textContent = '⟳ Refresh'; }
+    const c = !DEMO ? readCache(days) : null;
+    if (!S.data && c) {
+      try {
+        const d = JSON.parse(JSON.stringify(c.data));
+        S.days = days; prepare(d); S.data = d; renderAll();
+        $('syncNote').textContent = 'Offline copy';
+        showAlert(`Offline: could not reach Google Sheet (${esc(e.message)}). Showing your device's last saved copy from ${fmtT(new Date(c.at), true)}. <a href="#" onclick="load();return false" style="color:inherit;font-weight:700">Retry</a>`);
+        return;
+      } catch (_) {}
+    }
+    showAlert(`Could not load live data: ${esc(e.message)}${S.data ? ' – showing previously loaded view.' : ''} <a href="#" onclick="load();return false" style="color:inherit;font-weight:700">Retry</a>`);
+    $('syncNote').textContent = S.data ? 'Offline copy' : 'Load failed';
+  } finally { if (seq === loadSeq) setRefreshLoading(false); }
 }
 function showAlert(html, demo) { const a = $('alert'); a.innerHTML = html; a.className = 'alert show' + (demo ? ' demo' : ''); }
 function hideAlert() { $('alert').className = 'alert'; }
@@ -598,7 +751,7 @@ function prepare(d) {
   (lg.rows || []).forEach(r => {
     const x = Object.fromEntries(lg.cols.map((k, i) => [k, r[i]]));
     x.src = 'app'; x.hold = 'No'; x.source = 'App';
-    const end = x.closed ? parseT(x.closed) : new Date(), st = parseT(x.raised);
+    const end = x.closed ? parseT(x.closed) : new Date(nowMs()), st = parseT(x.raised);
     x.tat = isNaN(st) ? '' : fmtDur((end - st) / 36e5);
     d.comp.push(x);
   });
@@ -617,8 +770,8 @@ function prepare(d) {
     c.type = c.type || '–';
     const s = h.s[c.ocpp] || '';
     c.hs = s;
-    c.up24 = uptimeSince(s, h.dates, Date.now() - 864e5);
-    c.up7 = uptimeSince(s, h.dates, Date.now() - 7 * 864e5);
+    c.up24 = uptimeSince(s, h.dates, nowMs() - 864e5);
+    c.up7 = uptimeSince(s, h.dates, nowMs() - 7 * 864e5);
     c.since = stateSince(c, s, h.dates);
     c.charging = c.sess.some(x => x.st === 'ongoing');
     const done = c.sess.filter(x => x.st === 'completed');
@@ -640,7 +793,7 @@ function stateSince(c, s, dates) {
   if (i < 0 || s[i] !== cur) return null;
   while (i > 0 && (s[i - 1] === cur || s[i - 1] === '-')) i--;
   const start = dates[i];
-  return { date: start, hours: (Date.now() - start) / 36e5, before: i === 0 };
+  return { date: start, hours: (nowMs() - start) / 36e5, before: i === 0 };
 }
 /* contiguous online/offline periods for one charger */
 function periods(s, dates) {
@@ -652,7 +805,7 @@ function periods(s, dates) {
     if (last) last.to = dates[i];
     out.push({ st: s[i], from: dates[i], end: dates[i], lastIdx: i, first: !out.length });
   }
-  const now = new Date();
+  const now = new Date(nowMs());
   out.forEach((p, k) => { p.ongoing = k === out.length - 1; p.to = p.to || (p.ongoing ? now : p.end); p.hours = (p.to - p.from) / 36e5; });
   return out;
 }
@@ -916,8 +1069,8 @@ function renderSingle(c) {
     byCell[key] = byCell[key] ? (byCell[key] === s[i] ? s[i] : 'm') : s[i];
   }
   const days = [];
-  const end = new Date(); for (let k = S.days - 1; k >= 0; k--) days.push(new Date(end - k * 864e5));
-  const dayKey = d => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+  const end = nowMs(); for (let k = S.days - 1; k >= 0; k--) days.push(new Date(end - k * 864e5));
+  const dayKey = d => todayIST(+d);
   let html = `<div class="heat" style="grid-template-columns:110px repeat(24,minmax(16px,1fr));min-width:560px"><div></div>`;
   for (let hr = 0; hr < 24; hr++) html += `<div class="hd">${hr % 3 === 0 ? String(hr).padStart(2, '0') : ''}</div>`;
   days.reverse().forEach(d => {
@@ -1000,7 +1153,7 @@ function openHistory(i) {
 }
 
 /* ---------------- sessions page ---------------- */
-function todayIST() { return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }); }
+const todayIST = (ms = nowMs()) => new Date(ms + 198e5).toISOString().slice(0, 10);
 function todayStartIST() { return parseT(todayIST() + ' 00:00:00'); }
 function monthStartIST() { return parseT(todayIST().slice(0, 8) + '01 00:00:00'); }
 function sessionInPeriod(x) {
@@ -1102,8 +1255,8 @@ function renderComplaints() {
   fillSel('cTeam', 'All teams', uniq(all.map(x => x.team)));
   fillSel('cEo', 'All EOs', uniq(S.data.chargers.map(c => c.eo)));
   // dashboard cards
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-  const isToday = d => d && d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) === today;
+  const today = todayIST();
+  const isToday = d => d instanceof Date && !isNaN(d) && todayIST(+d) === today;
   const open = all.filter(x => x.open);
   $('dcOpen').textContent = open.length; $('dcOpenSub').textContent = `${open.filter(x => x.hold === 'Yes').length} on hold`;
   $('dcHigh').textContent = open.filter(isHigh).length;
@@ -1127,7 +1280,7 @@ function renderComplaints() {
   const durs = lr.filter(x => x.tc && x.t).map(x => (x.tc - x.t) / 36e5).filter(h => h >= 0);
   $('cpAvg').textContent = durs.length ? fmtDur(durs.reduce((a, b) => a + b, 0) / durs.length) : '–';
   const oldest = lo.slice().sort((a, b) => a.t - b.t)[0];
-  $('cpOld').textContent = oldest ? fmtDur((Date.now() - oldest.t) / 36e5) : '–';
+  $('cpOld').textContent = oldest ? fmtDur((nowMs() - oldest.t) / 36e5) : '–';
   $('cpOldSub').textContent = oldest ? `${oldest.c.station} · #${oldest.id}` : 'no open complaints';
   const count = (arr, key) => { const m = {}; arr.forEach(x => { const k = key(x); if (k) m[k] = (m[k] || 0) + 1; }); return Object.entries(m).map(([label, n]) => ({ label, n })).sort((a, b) => b.n - a.n); };
   hbars($('cpBySub'), count(list, x => x.subtype || x.type).slice(0, 10), '#f97316', i => { $('cSearch').value = i.label; renderComplaints(); });
@@ -1378,6 +1531,104 @@ document.querySelectorAll('#hAllTabs button').forEach(b => b.onclick = () => {
   ['log', 'matrix', 'snap'].forEach(t => $('hAll-' + t).classList.toggle('hidden', t !== b.dataset.t));
 });
 $('refreshBtn').onclick = () => load();
+
+/* ---------------- PWA install popup & service worker ---------------- */
+let deferredInstallPrompt = null;
+const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true || document.referrer.startsWith('android-app://');
+const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isInApp = () => /WhatsApp|FBAN|FBAV|Instagram|Line|Telegram|MicroMessenger/i.test(navigator.userAgent);
+const INSTALL_DISMISS_KEY = 'evcs_install_dismissed_at';
+function wasInstallDismissed() {
+  try { const v = Number(localStorage.getItem(INSTALL_DISMISS_KEY) || 0); return v && (Date.now() - v) < 864e5; } catch (_) { return false; }
+}
+function rememberInstallDismiss() { try { localStorage.setItem(INSTALL_DISMISS_KEY, String(Date.now())); } catch (_) {} }
+function syncInstallUi() {
+  const standalone = isStandalone();
+  const showSide = !DEMO && !standalone && (!!deferredInstallPrompt || isIOS() || isInApp() || window.matchMedia('(max-width:900px)').matches);
+  $('installSideBtn').classList.toggle('hidden', !showSide);
+  const nowBtn = $('installNowBtn'), steps = $('installSteps'), sub = $('installSub');
+  $('installDismissBtn').textContent = deferredInstallPrompt ? 'Not now' : 'Got it';
+  if (deferredInstallPrompt) {
+    sub.textContent = 'Install BPCL EVCS Monitor on your device for 1-tap access and full-screen view.';
+    steps.classList.add('hidden'); steps.innerHTML = '';
+    nowBtn.classList.remove('hidden');
+  } else if (isInApp()) {
+    sub.textContent = 'Install BPCL EVCS Monitor as an app on your home screen.';
+    steps.innerHTML = 'You opened this link inside an in-app browser. Tap the <b>⋮ Menu → Open in Chrome / Safari</b>, then choose <b>Install app</b> or <b>Add to Home screen</b>.';
+    steps.classList.remove('hidden');
+    nowBtn.classList.add('hidden');
+  } else if (isIOS()) {
+    sub.textContent = 'Install BPCL EVCS Monitor on your iPhone / iPad.';
+    steps.innerHTML = '1. Tap the <b>Share (⎋)</b> button in Safari.<br>2. Scroll and tap <b>Add to Home Screen</b> → <b>Add</b>.';
+    steps.classList.remove('hidden');
+    nowBtn.classList.add('hidden');
+  } else {
+    sub.textContent = 'Install BPCL EVCS Monitor on your device for 1-tap access and full-screen view.';
+    steps.innerHTML = 'Open your browser menu (<b>⋮</b> or <b>⊕</b> in the address bar) and choose <b>Install app</b> / <b>Add to Home screen</b>.';
+    steps.classList.remove('hidden');
+    nowBtn.classList.add('hidden');
+  }
+}
+function openInstallPopup(force = false) {
+  if (DEMO || isStandalone()) return;
+  if (!force && wasInstallDismissed()) return;
+  syncInstallUi();
+  openModal('installModal');
+}
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  syncInstallUi();
+  openInstallPopup(false);
+});
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  closeModal('installModal');
+  syncInstallUi();
+  toast('BPCL EVCS Monitor installed!');
+});
+$('installSideBtn').onclick = () => {
+  if (deferredInstallPrompt) {
+    triggerNativeInstall();
+  } else {
+    openInstallPopup(true);
+  }
+};
+$('installDismissBtn').onclick = () => { rememberInstallDismiss(); closeModal('installModal'); };
+$('installModal').addEventListener('click', e => { if (e.target === $('installModal')) rememberInstallDismiss(); });
+async function triggerNativeInstall() {
+  if (!deferredInstallPrompt) return openInstallPopup(true);
+  const p = deferredInstallPrompt;
+  deferredInstallPrompt = null;
+  try {
+    p.prompt();
+    const res = await p.userChoice;
+    if (res && res.outcome === 'accepted') {
+      closeModal('installModal');
+      toast('Installing BPCL EVCS Monitor…');
+    } else {
+      rememberInstallDismiss();
+      closeModal('installModal');
+    }
+  } catch (_) {
+    syncInstallUi();
+  }
+}
+$('installNowBtn').onclick = triggerNativeInstall;
+syncInstallUi();
+window.addEventListener('resize', syncInstallUi);
+if (!DEMO && !isStandalone()) {
+  setTimeout(() => { if (!$('installModal').classList.contains('show')) openInstallPopup(false); }, 1400);
+}
+if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !DEMO) {
+  let hadCtrl = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadCtrl) location.reload();
+    hadCtrl = true;
+  });
+  navigator.serviceWorker.register('./sw.js').then(reg => reg.update().catch(() => {})).catch(() => {});
+}
+
 if (['dashboard', 'status', 'history', 'sessions', 'complaints'].includes(location.hash.slice(1))) go(location.hash.slice(1));
 load(7);
 setInterval(() => { if (!document.hidden) load(); }, 10 * 60 * 1000);   // auto-refresh every 10 min

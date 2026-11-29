@@ -1,0 +1,32 @@
+{
+  "id": "./dashboard.html",
+  "name": "BPCL EVCS Monitor",
+  "short_name": "EVCS Monitor",
+  "description": "Live EV charger availability, sessions, history, and complaints for BPCL Belgaum Retail Territory.",
+  "start_url": "./dashboard.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f8f7f5",
+  "theme_color": "#1c1917",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
