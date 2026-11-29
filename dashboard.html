@@ -189,6 +189,24 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
 .top-rk.top3{background:var(--o-bg);color:var(--o2)}
 .top-main{min-width:0;flex:1}
 @media (max-width:860px){.top-grid{grid-template-columns:1fr}}
+.modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:flex-start;justify-content:center;z-index:50;padding:40px 16px;overflow:auto}
+.modal-bg.show{display:flex}
+.modal{background:#fff;border-radius:16px;width:min(640px,100%);padding:22px 24px;box-shadow:0 20px 50px rgba(0,0,0,.2)}
+.modal h2{font-family:var(--fd);font-size:19px;font-weight:800;margin-bottom:4px}
+.modal .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;margin-top:14px}
+.modal label{display:block;font-size:12.5px;font-weight:600;color:var(--ink2);margin-bottom:4px}
+.modal input,.modal select,.modal textarea{width:100%;padding:9px 11px;border:1px solid var(--bd);border-radius:10px;background:#fff;font:inherit}
+.modal textarea{min-height:76px;resize:vertical}
+.modal .full{grid-column:1/-1}
+.modal .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;align-items:center}
+.modal .err{color:#b91c1c;font-weight:600;margin-right:auto;font-size:13px}
+.modal .remarks{white-space:pre-wrap;background:#fafaf9;border:1px solid var(--bd);border-radius:10px;padding:10px;font-size:12.5px;max-height:160px;overflow:auto}
+@media (max-width:640px){.modal .grid2{grid-template-columns:1fr}}
+.toast{position:fixed;right:22px;bottom:22px;background:#0f172a;color:#fff;padding:12px 16px;border-radius:12px;font-weight:600;z-index:60;display:none;max-width:360px}
+.toast.show{display:block}
+.pill.srcapp{color:#6d28d9;background:#ede9fe}
+.btn.sm{padding:5px 10px;font-size:12.5px}
+#syncNote{display:block;color:#a8a29e;font-size:11.5px;margin:-6px 0 10px}
 </style>
 </head>
 <body>
@@ -208,6 +226,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
     <div class="side-foot">
       <span class="live-dot"></span>Last updated
       <b id="lastUpdated">Loading…</b>
+      <span id="syncNote"></span>
       <button class="btn-side" id="refreshBtn">⟳ Refresh</button>
     </div>
   </aside>
@@ -388,11 +407,12 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
 
     <!-- ===================== COMPLAINTS ===================== -->
     <section class="page" id="page-complaints">
-      <div class="top"><div><h1>Complaint Management</h1><p>Complaints on your chargers from CSMS (Complaints Management → All Complaints), synced every hour</p></div>
-        <div style="display:flex;gap:8px;align-items:center"><button type="button" class="btn hidden" id="compBackBtn">← Back</button><button class="btn pri" id="exportComp">⬇ Export Excel</button></div></div>
+      <div class="top"><div><h1>Complaint Management</h1><p>Complaints on your chargers from CSMS (read twice a day, 09:00 &amp; 18:00) and complaints logged in this app</p></div>
+        <div style="display:flex;gap:8px;align-items:center"><button type="button" class="btn hidden" id="compBackBtn">← Back</button><button class="btn" id="logCompBtn">＋ Log complaint</button><button class="btn pri" id="exportComp">⬇ Export Excel</button></div></div>
       <div class="filters">
         <input type="search" id="cSearch" placeholder="Search complaint ID, station, OCPP ID, sub type…">
-        <select id="cState"><option value="open">Open (not resolved)</option><option value="">All complaints</option><option value="resolved">Resolved / closed</option></select>
+        <select id="cState"><option value="">All complaints</option><option value="open">Open (not resolved)</option><option value="resolved">Resolved / closed</option></select>
+        <select id="cSource"><option value="">CSMS + app</option><option value="csms">From CSMS</option><option value="app">Logged in app</option></select>
         <select id="cStatus"><option value="">Any CSMS status</option></select>
         <select id="cPriority"><option value="">All priorities</option></select>
         <select id="cType"><option value="">All types</option></select>
@@ -414,10 +434,46 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
       <div class="tbl-wrap" style="margin-top:16px">
         <table style="min-width:1120px"><thead><tr><th>Complaint ID</th><th>Raised</th><th>Station</th><th>EO / SO</th><th>Type / Sub type</th><th>Assigned team</th><th>Priority</th><th>Status</th><th class="num">TAT</th><th>Closed</th></tr></thead><tbody id="compBody"></tbody></table>
       </div>
-      <p class="muted small" style="margin-top:8px">Open complaints are always shown; resolved ones follow the date range on the Sessions / History pages (currently <span id="compRangeNote">7 days</span>). Customer details and complaint descriptions are not copied from CSMS.</p>
+      <p class="muted small" style="margin-top:8px">Shows every open complaint and all complaints raised in the last 60 days (<span id="compRangeNote"></span>). Customer details and complaint descriptions are not copied from CSMS. Complaints logged here are saved in the <b>Logged Complaints</b> tab of the Google Sheet.</p>
     </section>
   </main>
 </div>
+
+<!-- Log complaint -->
+<div class="modal-bg" id="logModal"><div class="modal" role="dialog" aria-labelledby="logTitle">
+  <h2 id="logTitle">Log a complaint</h2><p class="muted small">Saved to the <b>Logged Complaints</b> tab in the Google Sheet. Don't enter customer names or phone numbers – this dashboard is public.</p>
+  <div class="grid2">
+    <div class="full"><label for="lgCharger">Charger *</label><input id="lgCharger" list="lgChargerList" placeholder="Type station name or OCPP ID"><datalist id="lgChargerList"></datalist></div>
+    <div><label for="lgType">Complaint type *</label><select id="lgType"></select></div>
+    <div><label for="lgSub">Sub type *</label><input id="lgSub" list="lgSubList" placeholder="e.g. Connector Faulted"><datalist id="lgSubList"></datalist></div>
+    <div><label for="lgPriority">Priority</label><select id="lgPriority"><option>Critical</option><option selected>High</option><option>Medium</option><option>Low</option></select></div>
+    <div><label for="lgTeam">Assigned to / team</label><input id="lgTeam" list="lgTeamList" placeholder="e.g. Engineering, OEM, CLR"><datalist id="lgTeamList"></datalist></div>
+    <div><label for="lgBy">Raised by</label><input id="lgBy" placeholder="Your name"></div>
+    <div><label for="lgCsms">CSMS complaint ID (if any)</label><input id="lgCsms" placeholder="e.g. 312852"></div>
+    <div class="full"><label for="lgDesc">Description</label><textarea id="lgDesc" placeholder="What is the problem? Gun, error code, site remarks…"></textarea></div>
+    <div><label for="lgPin">PIN *</label><input id="lgPin" type="password" inputmode="numeric" autocomplete="off"></div>
+    <div style="align-self:end"><label style="font-weight:500"><input type="checkbox" id="lgRemember" style="width:auto;margin-right:6px">Remember PIN on this device</label></div>
+  </div>
+  <div class="actions"><span class="err" id="lgErr"></span><button class="btn" data-close>Cancel</button><button class="btn pri" id="lgSave">Save complaint</button></div>
+</div></div>
+
+<!-- Update logged complaint -->
+<div class="modal-bg" id="updModal"><div class="modal" role="dialog" aria-labelledby="updTitle">
+  <h2 id="updTitle">Update complaint</h2><p class="muted small" id="updInfo"></p>
+  <div class="grid2">
+    <div><label for="upStatus">Status</label><select id="upStatus"><option>Open</option><option>In Progress</option><option>Deferred</option><option>Resolved</option><option>Closed</option></select></div>
+    <div><label for="upPriority">Priority</label><select id="upPriority"><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select></div>
+    <div><label for="upTeam">Assigned to / team</label><input id="upTeam" list="lgTeamList"></div>
+    <div><label for="upCsms">CSMS complaint ID</label><input id="upCsms"></div>
+    <div class="full"><label>Description</label><div class="remarks" id="upDesc"></div></div>
+    <div class="full"><label>Remarks so far</label><div class="remarks" id="upRemarks"></div></div>
+    <div class="full"><label for="upRemark">Add remark</label><textarea id="upRemark" placeholder="Action taken, vendor call, spare ordered…"></textarea></div>
+    <div><label for="upBy">Your name</label><input id="upBy"></div>
+    <div><label for="upPin">PIN *</label><input id="upPin" type="password" inputmode="numeric" autocomplete="off"></div>
+  </div>
+  <div class="actions"><span class="err" id="upErr"></span><button class="btn" data-close>Cancel</button><button class="btn pri" id="upSave">Save update</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
 
 <script>
 /* =========================================================================
@@ -474,20 +530,38 @@ async function fetchData(days) {
   if (!d || d.ok === false) throw new Error((d && d.error) || 'Invalid data from Google Sheet.');
   return d;
 }
+const CACHE_KEY = d => 'evcs_cache_v2_' + d;
+function readCache(days) { try { const c = JSON.parse(localStorage.getItem(CACHE_KEY(days)) || 'null'); return c && c.data ? c : null; } catch (_) { return null; } }
+function writeCache(days, d) { try { localStorage.setItem(CACHE_KEY(days), JSON.stringify({ at: Date.now(), data: d })); } catch (_) { try { localStorage.clear(); } catch (__) {} } }
+let loadSeq = 0;
 async function load(days = S.days) {
+  const seq = ++loadSeq;
   $('refreshBtn').textContent = 'Loading…';
+  // 1) show the last saved copy instantly (if any), 2) then replace it with fresh data
+  if (!DEMO && (!S.data || days !== S.days)) {
+    const c = readCache(days);
+    if (c) {
+      try { const d = JSON.parse(JSON.stringify(c.data)); S.days = days; prepare(d); S.data = d; renderAll();
+        $('syncNote').textContent = 'Showing saved copy – updating…'; } catch (_) {}
+    }
+  } else if (!DEMO) $('syncNote').textContent = 'Updating…';
   try {
     const d = await fetchData(days);
+    if (seq !== loadSeq) return;                     // a newer request was started – ignore this answer
+    if (!DEMO) writeCache(days, JSON.parse(JSON.stringify(d)));
     S.days = days;
     prepare(d);
     S.data = d;
     hideAlert();
+    $('syncNote').textContent = d.built_at ? `Data built ${fmtT(d.built_at)}` : '';
     if (DEMO) showAlert('Preview mode: showing generated sample data, not real CSMS data.', true);
     else if (!d.history) showAlert('History is not available yet – deploy the new <b>Code.gs</b> in Apps Script (Deploy → Manage deployments → Edit → New version). Current status is shown.');
     renderAll();
   } catch (e) {
-    showAlert(`Could not load data: ${esc(e.message)} <a href="#" onclick="load();return false" style="color:inherit;font-weight:700">Retry</a>`);
-  } finally { $('refreshBtn').textContent = '⟳ Refresh'; }
+    if (seq !== loadSeq) return;
+    showAlert(`Could not load data: ${esc(e.message)}${S.data ? ' – showing the last saved copy.' : ''} <a href="#" onclick="load();return false" style="color:inherit;font-weight:700">Retry</a>`);
+    $('syncNote').textContent = S.data ? 'Offline copy' : '';
+  } finally { if (seq === loadSeq) $('refreshBtn').textContent = '⟳ Refresh'; }
 }
 function showAlert(html, demo) { const a = $('alert'); a.innerHTML = html; a.className = 'alert show' + (demo ? ' demo' : ''); }
 function hideAlert() { $('alert').className = 'alert'; }
@@ -519,7 +593,15 @@ function prepare(d) {
   d.chargers.forEach(c => c.sess.sort(byNewest));
   // complaints
   const cc = d.complaints || { cols: [], rows: [] };
-  d.comp = (cc.rows || []).map(r => Object.fromEntries(cc.cols.map((k, i) => [k, r[i]])));
+  d.comp = (cc.rows || []).map(r => ({ ...Object.fromEntries(cc.cols.map((k, i) => [k, r[i]])), src: 'csms' }));
+  const lg = d.logged || { cols: [], rows: [] };
+  (lg.rows || []).forEach(r => {
+    const x = Object.fromEntries(lg.cols.map((k, i) => [k, r[i]]));
+    x.src = 'app'; x.hold = 'No'; x.source = 'App';
+    const end = x.closed ? parseT(x.closed) : new Date(), st = parseT(x.raised);
+    x.tat = isNaN(st) ? '' : fmtDur((end - st) / 36e5);
+    d.comp.push(x);
+  });
   d.chargers.forEach(c => { c.comp = []; });
   d.comp.forEach(x => {
     x.t = parseT(x.raised); x.tc = x.closed ? parseT(x.closed) : null;
@@ -1000,10 +1082,10 @@ function prioPill(x) { const p = String(x.priority || ''); const k = /critical/i
 const isHigh = x => /critical|high/i.test(x.priority || '');
 function compFiltered() {
   const q = $('cSearch').value.trim().toLowerCase(), state = $('cState').value, st = $('cStatus').value, pr = $('cPriority').value,
-        ty = $('cType').value, eo = $('cEo').value, tm = $('cTeam').value, oc = S.compOcpp || '';
-  return S.data.comp.filter(x => x.c && (!oc || x.c.ocpp === oc) && (!state || (state === 'open' ? x.open : !x.open)) && (!st || x.status === st)
+        ty = $('cType').value, eo = $('cEo').value, tm = $('cTeam').value, oc = S.compOcpp || '', src = $('cSource').value;
+  return S.data.comp.filter(x => x.c && (!src || x.src === src) && (!oc || x.c.ocpp === oc) && (!state || (state === 'open' ? x.open : !x.open)) && (!st || x.status === st)
     && (!pr || x.priority === pr) && (!ty || x.type === ty) && (!eo || x.c.eo === eo) && (!tm || x.team === tm)
-    && (!q || [x.id, x.station, x.charger, x.c.station, x.c.ocpp, x.type, x.subtype, x.team].join(' ').toLowerCase().includes(q)));
+    && (!q || [x.id, x.station, x.charger, x.c.station, x.c.ocpp, x.type, x.subtype, x.team, x.csmsId, x.desc, x.raisedBy].join(' ').toLowerCase().includes(q)));
 }
 function hbars(el, items, color, onClick) {
   const max = Math.max(1, ...items.map(i => i.n));
@@ -1014,7 +1096,7 @@ function hbars(el, items, color, onClick) {
 function renderComplaints() {
   const all = S.data.comp.filter(x => x.c);
   const fillSel = (id, label, vals) => { const el = $(id), v = el.value; el.innerHTML = `<option value="">${label}</option>` + vals.map(x => `<option>${esc(x)}</option>`).join(''); el.value = vals.includes(v) ? v : ''; };
-  fillSel('cStatus', 'Any CSMS status', uniq(all.map(x => x.status)));
+  fillSel('cStatus', 'Any status', uniq(all.map(x => x.status)));
   fillSel('cPriority', 'All priorities', uniq(all.map(x => x.priority)));
   fillSel('cType', 'All types', uniq(all.map(x => x.type)));
   fillSel('cTeam', 'All teams', uniq(all.map(x => x.team)));
@@ -1051,9 +1133,10 @@ function renderComplaints() {
   hbars($('cpBySub'), count(list, x => x.subtype || x.type).slice(0, 10), '#f97316', i => { $('cSearch').value = i.label; renderComplaints(); });
   const byC = count(list, x => x.c.ocpp).slice(0, 10).map(i => ({ ...i, ocpp: i.label, label: S.data.chargers.find(c => c.ocpp === i.label)?.station || i.label }));
   hbars($('cpByCharger'), byC, '#ef4444', i => openHistory(S.data.chargers.find(c => c.ocpp === i.ocpp).i));
-  $('compRangeNote').textContent = S.monthMode ? 'this month' : S.days === 1 ? '24 hours' : S.days + ' days';
+  const nApp = all.filter(x => x.src === 'app').length;
+  $('compRangeNote').textContent = `${all.length - nApp} from CSMS, ${nApp} logged in app`;
   $('compBody').innerHTML = list.length ? list.slice(0, 600).map(x => `<tr class="click" onclick="openHistory(${x.c.i})">
-      <td class="small strong">${esc(x.id)}</td><td class="nw">${fmtT(x.t, true)}</td>
+      <td class="small strong nw">${esc(x.id)}${x.src === 'app' ? `<div style="display:flex;gap:6px;align-items:center;margin-top:4px"><span class="pill srcapp">App</span><button class="btn sm" onclick="event.stopPropagation();openUpdate('${esc(x.id)}')">Update</button></div>` : ''}</td><td class="nw">${fmtT(x.t, true)}</td>
       <td class="name">${esc(x.c.station)}<small>${esc(x.c.ocpp)}</small></td><td class="small nw">${esc(x.c.eo)}<div class="muted">${esc(x.c.so)}</div></td>
       <td class="small">${esc(x.type)}<div class="muted">${esc(x.subtype)}</div></td><td class="small">${esc(x.team)}</td>
       <td>${prioPill(x)}</td><td>${compPill(x)}</td><td class="num nw">${esc(x.tat) || '–'}</td>
@@ -1062,20 +1145,122 @@ function renderComplaints() {
 }
 function openComplaints(opts = {}) {
   ['cSearch', 'cStatus', 'cPriority', 'cType', 'cEo', 'cTeam'].forEach(id => { $(id).value = ''; });
-  $('cState').value = opts.state ?? 'open';
+  $('cState').value = opts.state ?? '';
+  $('cSource').value = '';
   S.compOcpp = opts.ocpp || ''; S.compHighOnly = !!opts.high;
   go('complaints'); renderComplaints();
 }
-['cSearch', 'cState', 'cStatus', 'cPriority', 'cType', 'cEo', 'cTeam'].forEach(id => $(id).addEventListener('input', () => {
+['cSearch', 'cState', 'cSource', 'cStatus', 'cPriority', 'cType', 'cEo', 'cTeam'].forEach(id => $(id).addEventListener('input', () => {
   if (id === 'cSearch' && !$('cSearch').value) S.compOcpp = '';
   if (id !== 'cSearch') S.compHighOnly = false;
   renderComplaints();
 }));
 $('exportComp').onclick = () => {
   let list = compFiltered(); if (S.compHighOnly) list = list.filter(isHigh);
-  saveXlsx([['Complaints', [['Complaint ID', 'Raised', 'Station', 'Charger', 'OCPP ID', 'EO', 'SO', 'Type', 'Sub type', 'Assigned team', 'Priority', 'Status', 'On hold', 'TAT', 'Closed'],
-    ...list.map(x => [x.id, x.raised, x.c.station, x.charger, x.c.ocpp, x.c.eo, x.c.so, x.type, x.subtype, x.team, x.priority, x.status, x.hold, x.tat, x.closed])]]],
+  saveXlsx([['Complaints', [['Complaint ID', 'Source', 'Raised', 'Station', 'Charger', 'OCPP ID', 'EO', 'SO', 'Type', 'Sub type', 'Assigned team', 'Priority', 'Status', 'On hold', 'TAT', 'Closed', 'Raised by', 'CSMS ID', 'Description', 'Remarks'],
+    ...list.map(x => [x.id, x.src === 'app' ? 'App' : 'CSMS', x.raised, x.c.station, x.charger, x.c.ocpp, x.c.eo, x.c.so, x.type, x.subtype, x.team, x.priority, x.status, x.hold, x.tat, x.closed, x.raisedBy || '', x.csmsId || '', x.desc || '', x.remarks || ''])]]],
     `EVCS Complaints ${new Date().toLocaleDateString('en-GB').replace(/\//g, '-')}.xlsx`);
+};
+
+/* ---------------- log / update complaints (saved in the Google Sheet) ---------------- */
+const COMPLAINT_TYPES = {
+  'Charger Related': ['Connector Faulted', 'Charger Offline', 'Charger Frequently Offline', 'Dead on Arrival', 'Component Failure', 'Display / Screen Issue', 'Charger Relocation'],
+  'Charging Session': ['Failed Session', 'Charging Not Starting', 'Charging Not Stopping', 'Charging Interrupted', 'Status Mismatch', 'Ongoing Session', 'Low Power Output'],
+  'Site & Infrastructure': ['Site Access Restricted', 'Power Supply / Transformer', 'Earthing / Electrical', 'Civil / Canopy', 'Signage / Lighting'],
+  'Billing & Payments': ['Incorrect Billing Amount', 'Refund Not Received', 'Payment Failed'],
+  'User Action & Error': ['ESD Pressed', 'Wrong Connector Used', 'App / RFID Issue'],
+  'Other': ['Other']
+};
+function toast(msg, ms = 3500) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), ms); }
+function openModal(id) { $(id).classList.add('show'); }
+function closeModal(id) { $(id).classList.remove('show'); }
+document.querySelectorAll('.modal-bg').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m || e.target.hasAttribute('data-close')) closeModal(m.id); });
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal-bg.show').forEach(m => closeModal(m.id)); });
+const savedPin = () => { try { return localStorage.getItem('evcs_pin') || ''; } catch (_) { return ''; } };
+const savedName = () => { try { return localStorage.getItem('evcs_name') || ''; } catch (_) { return ''; } };
+
+/** POST to the Apps Script web app. Falls back to a no-cors post + re-read if the browser blocks the reply. */
+async function postApi(body, verify) {
+  if (DEMO) return { ok: true, id: 'DEMO-' + Date.now() % 1000 };
+  try {
+    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' });
+    return await r.json();
+  } catch (_) {
+    await fetch(API, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+    await new Promise(r => setTimeout(r, 2500));
+    const d = await fetchData(S.days);
+    const ok = verify ? verify(d) : true;
+    return ok ? { ok: true, ...(typeof ok === 'object' ? ok : {}) } : { ok: false, error: 'Could not confirm the save – check the PIN and try again.' };
+  }
+}
+
+$('logCompBtn').onclick = () => openLogComplaint();
+function openLogComplaint(ocpp) {
+  const ch = S.data.chargers;
+  $('lgChargerList').innerHTML = ch.map(c => `<option value="${esc(c.station)} · ${esc(c.ocpp)}">`).join('');
+  $('lgType').innerHTML = Object.keys(COMPLAINT_TYPES).map(t => `<option>${esc(t)}</option>`).join('');
+  const fillSub = () => { $('lgSubList').innerHTML = (COMPLAINT_TYPES[$('lgType').value] || []).map(t => `<option value="${esc(t)}">`).join(''); };
+  $('lgType').onchange = () => { fillSub(); $('lgSub').value = ''; }; fillSub();
+  $('lgTeamList').innerHTML = uniq(['Engineering', 'Customer Support', 'Tech Support', 'OEM / Vendor', 'CLR / IFMS', 'Sales Officer', ...S.data.comp.map(x => x.team)]).map(t => `<option value="${esc(t)}">`).join('');
+  const c = ocpp ? ch.find(x => x.ocpp === ocpp) : null;
+  $('lgCharger').value = c ? `${c.station} · ${c.ocpp}` : '';
+  ['lgSub', 'lgTeam', 'lgCsms', 'lgDesc'].forEach(id => { $(id).value = ''; });
+  $('lgPriority').value = 'High'; $('lgBy').value = savedName(); $('lgPin').value = savedPin(); $('lgRemember').checked = !!savedPin();
+  $('lgErr').textContent = ''; $('lgSave').disabled = false;
+  openModal('logModal'); setTimeout(() => (c ? $('lgSub') : $('lgCharger')).focus(), 50);
+}
+$('lgSave').onclick = async () => {
+  const v = $('lgCharger').value.trim().toLowerCase();
+  const c = S.data.chargers.find(x => `${x.station} · ${x.ocpp}`.toLowerCase() === v) || S.data.chargers.find(x => x.ocpp.toLowerCase() === v)
+         || S.data.chargers.find(x => (x.station + ' ' + x.ocpp + ' ' + x.name).toLowerCase().includes(v) && v.length > 3);
+  const err = m => { $('lgErr').textContent = m; };
+  if (!c) return err('Pick a charger from the list.');
+  if (!$('lgSub').value.trim()) return err('Enter the complaint sub type.');
+  if (!$('lgPin').value.trim()) return err('Enter the PIN.');
+  const rid = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const body = { type: 'logComplaint', pin: $('lgPin').value.trim(), rid, ocpp: c.ocpp, ctype: $('lgType').value, subtype: $('lgSub').value.trim(),
+    priority: $('lgPriority').value, team: $('lgTeam').value.trim(), raisedBy: $('lgBy').value.trim(), csmsId: $('lgCsms').value.trim(), description: $('lgDesc').value.trim() };
+  $('lgSave').disabled = true; $('lgSave').textContent = 'Saving…'; err('');
+  try {
+    const r = await postApi(body, d => { const L = d.logged; if (!L) return false; const i = L.cols.indexOf('rid'), j = L.cols.indexOf('id'); const row = L.rows.find(x => x[i] === rid); return row ? { id: row[j] } : false; });
+    if (!r.ok) return err(r.error || 'Not saved.');
+    try { if ($('lgRemember').checked) localStorage.setItem('evcs_pin', body.pin); else localStorage.removeItem('evcs_pin'); if (body.raisedBy) localStorage.setItem('evcs_name', body.raisedBy); } catch (_) {}
+    closeModal('logModal'); toast(`Complaint ${r.id || ''} saved to the sheet`);
+    await load(S.days);
+    $('cSource').value = ''; $('cState').value = ''; renderComplaints();
+  } catch (e) { err('Not saved: ' + e.message); }
+  finally { $('lgSave').disabled = false; $('lgSave').textContent = 'Save complaint'; }
+};
+
+function openUpdate(id) {
+  const x = S.data.comp.find(y => y.src === 'app' && y.id === id);
+  if (!x) return;
+  S.updId = id;
+  $('updTitle').textContent = `Update complaint ${id}`;
+  $('updInfo').textContent = `${x.c ? x.c.station + ' · ' + x.c.ocpp : x.station} · ${x.type} / ${x.subtype} · raised ${fmtT(x.t, true)}${x.raisedBy ? ' by ' + x.raisedBy : ''}`;
+  $('upStatus').value = ['Open', 'In Progress', 'Deferred', 'Resolved', 'Closed'].includes(x.status) ? x.status : 'Open';
+  $('upPriority').value = ['Critical', 'High', 'Medium', 'Low'].includes(x.priority) ? x.priority : 'Medium';
+  $('upTeam').value = x.team || ''; $('upCsms').value = x.csmsId || '';
+  $('upDesc').textContent = x.desc || '–'; $('upRemarks').textContent = x.remarks || 'No remarks yet.';
+  $('upRemark').value = ''; $('upBy').value = savedName(); $('upPin').value = savedPin(); $('upErr').textContent = '';
+  openModal('updModal');
+}
+$('upSave').onclick = async () => {
+  const err = m => { $('upErr').textContent = m; };
+  if (!$('upPin').value.trim()) return err('Enter the PIN.');
+  const body = { type: 'updateComplaint', pin: $('upPin').value.trim(), id: S.updId, status: $('upStatus').value, priority: $('upPriority').value,
+    team: $('upTeam').value.trim(), csmsId: $('upCsms').value.trim(), remark: $('upRemark').value.trim(), by: $('upBy').value.trim() };
+  $('upSave').disabled = true; $('upSave').textContent = 'Saving…'; err('');
+  try {
+    const r = await postApi(body, d => { const L = d.logged; if (!L) return false; const i = L.cols.indexOf('id'), k = L.cols.indexOf('status'); const row = L.rows.find(x => x[i] === S.updId); return !!row && row[k] === body.status; });
+    if (!r.ok) return err(r.error || 'Not saved.');
+    try { if (body.by) localStorage.setItem('evcs_name', body.by); } catch (_) {}
+    closeModal('updModal'); toast(`Complaint ${S.updId} updated`);
+    await load(S.days);
+  } catch (e) { err('Not saved: ' + e.message); }
+  finally { $('upSave').disabled = false; $('upSave').textContent = 'Save update'; }
 };
 
 /* ---------------- export ---------------- */
@@ -1222,7 +1407,13 @@ function demoData(days) {
   return { ok: true, last_updated: times[n - 1], chargers, history: { times, ocpp: chargers.map(c => c.ocpp), s, online, offline }, log,
     sessions: { cols: ['id', 'status', 'charger', 'station', 'ocpp', 'eo', 'so', 'connector', 'start', 'stop', 'kwh', 'min', 'price', 'emsp', 'source'], rows: sessRows },
     sessionSummary: { synced: times[n - 1], range: '01/11/2026 - 28/11/2026', all: 8357, completed: 3455, ongoing: 8, failed: 4894, units: 59601, revenue: 834412 },
-    complaints: demoComplaints(chargers, now, f, rnd) };
+    complaints: demoComplaints(chargers, now, f, rnd), logged: demoLogged(chargers, now, f) };
+}
+function demoLogged(chargers, now, f) {
+  const c = chargers[3], c2 = chargers[10];
+  return { cols: ['id', 'rid', 'cid', 'ocpp', 'station', 'charger', 'eo', 'so', 'type', 'subtype', 'team', 'status', 'priority', 'raisedBy', 'desc', 'raised', 'closed', 'csmsId', 'remarks', 'updated'],
+    rows: [['APP-261129-001', 'r1', '', c.ocpp, c.station, c.name, c.eo, c.so, 'Charger Related', 'Connector Faulted', 'OEM / Vendor', 'In Progress', 'High', 'Bhupesh', 'Gun 2 not locking', f(now - 5 * 36e5), '', '312852', '[2026-11-29 10:00 Bhupesh] Vendor informed', f(now)],
+           ['APP-261128-001', 'r2', '', c2.ocpp, c2.station, c2.name, c2.eo, c2.so, 'Site & Infrastructure', 'Power Supply / Transformer', 'Engineering', 'Resolved', 'Critical', 'Vasa', 'MCB tripping', f(now - 30 * 36e5), f(now - 20 * 36e5), '', '[2026-11-28 18:00 Vasa] MCB replaced', f(now)]] };
 }
 function demoComplaints(chargers, now, f, rnd) {
   const types = [['Charger Related', 'Connector Faulted'], ['Charging Session', 'Failed Session'], ['Charging Session', 'Charging Not Starting'], ['Charger Related', 'Dead on Arrival'], ['User Action & Error', 'ESD Pressed'], ['Charging Session', 'Status Mismatch']];
