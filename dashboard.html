@@ -429,13 +429,27 @@ const qs = new URLSearchParams(location.search);
 const API = (qs.get('api') || API_URL).trim();
 const DEMO = qs.get('demo') === '1';
 
-const S = { data: null, days: 7, page: 'dashboard', charts: {}, histTab: 'log', selectedOcpp: '', pickIdx: -1, backStack: [] };
+const S = { data: null, days: 7, page: 'dashboard', charts: {}, histTab: 'log', selectedOcpp: '', pickIdx: -1, backStack: [], todayMode: false, monthMode: false };
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pct = (a, b) => b ? Math.round(a / b * 1000) / 10 : 0;
-const parseT = t => new Date(String(t).replace(' ', 'T') + '+05:30');
-const fmtT = (t, withYear) => { const d = typeof t === 'string' ? parseT(t) : t;
-  return d.toLocaleString('en-GB', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', ...(withYear ? { year: 'numeric' } : {}), hour: '2-digit', minute: '2-digit', hour12: false }); };
+const parseT = t => {
+  if (t == null || t === '') return new Date(NaN);
+  if (t instanceof Date) return t;
+  const s = String(t).trim();
+  const m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+  if (m) {
+    const pad = n => String(n || '0').padStart(2, '0');
+    return new Date(`${m[1]}-${pad(m[2])}-${pad(m[3])}T${pad(m[4])}:${pad(m[5])}:${pad(m[6])}+05:30`);
+  }
+  return new Date(s.replace(' ', 'T') + (/[Z+\-]/.test(s.slice(10)) ? '' : '+05:30'));
+};
+const fmtT = (t, withYear) => {
+  if (!t) return '–';
+  const d = typeof t === 'string' ? parseT(t) : t;
+  if (!(d instanceof Date) || isNaN(d)) return '–';
+  return d.toLocaleString('en-GB', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', ...(withYear ? { year: 'numeric' } : {}), hour: '2-digit', minute: '2-digit', hour12: false });
+};
 const fmtDur = h => { if (h == null || isNaN(h)) return '–'; if (h < 1) return Math.round(h * 60) + ' min';
   if (h < 48) return (Math.round(h * 10) / 10) + ' h'; const d = Math.floor(h / 24); return `${d} d ${Math.round(h - d * 24)} h`; };
 
@@ -496,7 +510,13 @@ function prepare(d) {
     x.c = c || null;
     if (c) c.sess.push(x);
   });
-  d.sess.sort((a, b) => b.t - a.t);
+  const byNewest = (a, b) => {
+    const ta = a.t && !isNaN(a.t) ? +a.t : -1;
+    const tb = b.t && !isNaN(b.t) ? +b.t : -1;
+    return tb !== ta ? tb - ta : (Number(b.id) || 0) - (Number(a.id) || 0);
+  };
+  d.sess.sort(byNewest);
+  d.chargers.forEach(c => c.sess.sort(byNewest));
   // complaints
   const cc = d.complaints || { cols: [], rows: [] };
   d.comp = (cc.rows || []).map(r => Object.fromEntries(cc.cols.map((k, i) => [k, r[i]])));
@@ -507,7 +527,7 @@ function prepare(d) {
     x.c = byKey[x.ocpp] || byKey[norm(x.charger)] || byKey[norm(x.station)] || null;
     if (x.c) x.c.comp.push(x);
   });
-  d.comp.sort((a, b) => b.t - a.t);
+  d.comp.sort(byNewest);
   h.dates = h.times.map(parseT);
   d.chargers.forEach((c, i) => {
     c.i = i;
@@ -673,18 +693,24 @@ function sessStats(list) {
 }
 function inTerritory(x) { return !!x.c; }
 function renderDashSessions() {
-  const list = S.data.sess.filter(inTerritory), st = sessStats(list);
-  $('dsRange').textContent = list.length ? `last ${S.days === 1 ? '24 hours' : S.days + ' days'}` : 'no sessions synced yet';
+  const list = S.data.sess.filter(x => inTerritory(x) && sessionInPeriod(x)), st = sessStats(list);
+  const rangeTxt = S.todayMode ? `today (${fmtT(todayStartIST()).split(',')[0]})`
+    : S.monthMode ? 'this month' : `last ${S.days === 1 ? '24 hours' : S.days + ' days'}`;
+  $('dsRange').textContent = list.length ? rangeTxt : 'no sessions in period';
   $('sNow').textContent = st.ongoing; $('sDone').textContent = nf(st.done); $('sDoneSub').textContent = `${nf(st.failed)} failed`;
   $('sKwh').textContent = nf(st.kwh); $('sRev').textContent = '₹' + nf(st.rev);
   $('sRate').textContent = st.rate == null ? '–' : st.rate + '%'; $('sRateSub').textContent = `${nf(st.all)} sessions in total`;
-  const top = S.data.chargers.filter(c => c.sKwh > 0).sort((a, b) => b.sKwh - a.sKwh).slice(0, 10), max = top[0]?.sKwh || 1;
-  $('topChargers').innerHTML = top.length ? `<div class="top-grid">` + top.map((c, idx) => {
-    const doneN = c.sess.filter(x => x.st === 'completed').length;
+  const topRows = S.data.chargers.map(c => {
+    const done = c.sess.filter(x => x.st === 'completed' && sessionInPeriod(x));
+    return { c, kwh: done.reduce((a, x) => a + (x.kwh || 0), 0), doneN: done.length };
+  }).filter(r => r.kwh > 0).sort((a, b) => b.kwh - a.kwh).slice(0, 10);
+  const max = topRows[0]?.kwh || 1;
+  $('topChargers').innerHTML = topRows.length ? `<div class="top-grid">` + topRows.map((r, idx) => {
+    const c = r.c;
     return `<div class="top-item" onclick="openHistory(${c.i})"><span class="top-rk ${idx < 3 ? 'top3' : ''}">${idx + 1}</span>` +
-      `<div class="top-main"><div style="display:flex;justify-content:space-between;gap:8px"><span class="strong" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.station)}</span><span class="strong nw">${nf(c.sKwh)} kWh</span></div>` +
-      `<div class="bar" style="background:#f1f0ee;margin-top:6px"><i style="width:${c.sKwh / max * 100}%;background:var(--o)"></i></div>` +
-      `<div class="muted small" style="margin-top:4px">${doneN} ${doneN === 1 ? 'session' : 'sessions'} · ${esc(c.eo)} · ${esc(c.city)}</div></div></div>`;
+      `<div class="top-main"><div style="display:flex;justify-content:space-between;gap:8px"><span class="strong" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.station)}</span><span class="strong nw">${nf(r.kwh)} kWh</span></div>` +
+      `<div class="bar" style="background:#f1f0ee;margin-top:6px"><i style="width:${r.kwh / max * 100}%;background:var(--o)"></i></div>` +
+      `<div class="muted small" style="margin-top:4px">${r.doneN} ${r.doneN === 1 ? 'session' : 'sessions'} · ${esc(c.eo)} · ${esc(c.city)}</div></div></div>`;
   }).join('') + `</div>`
     : '<div class="empty">Sessions appear after the extension\'s first sync.</div>';
 }
@@ -892,11 +918,22 @@ function openHistory(i) {
 }
 
 /* ---------------- sessions page ---------------- */
-function monthStartIST() { const p = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }).slice(0, 8); return parseT(p + '01 00:00:00'); }
+function todayIST() { return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }); }
+function todayStartIST() { return parseT(todayIST() + ' 00:00:00'); }
+function monthStartIST() { return parseT(todayIST().slice(0, 8) + '01 00:00:00'); }
+function sessionInPeriod(x) {
+  if (S.todayMode) {
+    const start = todayStartIST();
+    return !isNaN(x.t) && x.t >= start && x.t < new Date(+start + 864e5);
+  }
+  if (S.monthMode) {
+    return !isNaN(x.t) && x.t >= monthStartIST();
+  }
+  return true;
+}
 function sessFiltered() {
   const q = $('sSearch').value.trim().toLowerCase(), st = $('sStatus').value.toLowerCase(), eo = $('sEo').value, ty = $('sType').value;
-  const from = S.monthMode ? monthStartIST() : null;
-  return S.data.sess.filter(x => x.c && (!from || x.t >= from) && (!st || x.st === st) && (!eo || x.c.eo === eo) && (!ty || x.c.type === ty)
+  return S.data.sess.filter(x => x.c && sessionInPeriod(x) && (!st || x.st === st) && (!eo || x.c.eo === eo) && (!ty || x.c.type === ty)
     && (!q || [x.id, x.station, x.charger, x.c.station, x.c.ocpp].join(' ').toLowerCase().includes(q)));
 }
 function renderSessions() {
@@ -935,15 +972,17 @@ document.querySelectorAll('#sTabs button').forEach(b => b.onclick = () => {
 });
 document.querySelectorAll('#sRange button').forEach(b => b.onclick = async () => {
   const month = b.dataset.d === 'month';
-  const d = month ? Math.max(1, +new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }).slice(8, 10)) + 1 : +b.dataset.d;
+  const today = b.dataset.d === '1';
+  const d = month ? Math.max(1, +todayIST().slice(8, 10)) + 1 : +b.dataset.d;
   S.monthMode = month;
-  syncRangeButtons(d);
-  document.querySelectorAll('#sRange button').forEach(x => x.classList.toggle('active', x === b));
+  S.todayMode = today;
+  syncRangeButtons(d, b.dataset.d);
   await load(d);
 });
-function syncRangeButtons(d) {
+function syncRangeButtons(d, sKey) {
   document.querySelectorAll('#hRange button').forEach(x => x.classList.toggle('active', +x.dataset.d === d));
-  document.querySelectorAll('#sRange button').forEach(x => x.classList.toggle('active', +x.dataset.d === d));
+  const want = sKey !== undefined ? String(sKey) : (S.monthMode ? 'month' : S.todayMode ? '1' : String(d === 1 ? '' : d));
+  document.querySelectorAll('#sRange button').forEach(x => x.classList.toggle('active', x.dataset.d === want));
 }
 $('exportSess').onclick = () => {
   const list = sessFiltered();
@@ -1145,6 +1184,7 @@ document.addEventListener('click', e => { if (!$('hPick').contains(e.target)) cl
 $('hEo').onchange = renderAllHist; $('hEvType').onchange = renderAllHist; $('snapTime').onchange = renderSnap;
 document.querySelectorAll('#hRange button').forEach(b => b.onclick = async () => {
   S.monthMode = false;
+  S.todayMode = false;
   syncRangeButtons(+b.dataset.d);
   await load(+b.dataset.d);
 });
