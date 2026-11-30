@@ -220,6 +220,9 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
 .install-steps b{color:var(--ink)}
 .f-drawer,.f-body,.f-item{display:contents}
 .f-hd,.f-ft,.f-lbl,.f-backdrop,.filter-fab{display:none}
+.custom-range{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-4px 0 14px;padding:10px 14px;background:#fff;border:1px solid var(--bd);border-radius:12px}
+.custom-range label{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:var(--ink2)}
+.custom-range input[type=date]{padding:6px 10px;border:1px solid var(--bd);border-radius:8px;background:#fafaf9;font-size:13.5px}
 
 /* ---------- responsive breakpoints (all resolutions) ---------- */
 @media (max-width:1240px){
@@ -314,6 +317,15 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
   .site-pick-search-wrap input{font-size:16px}
   .seg,.sub-tabs.seg{display:flex;width:100%;max-width:100%}
   .seg button{flex:1;min-width:0;padding:8px 4px;font-size:12px;white-space:normal;line-height:1.2;text-align:center}
+  #sRange.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  #sRange.seg button{border-left:0;border-right:1px solid var(--bd);border-bottom:1px solid var(--bd)}
+  #sRange.seg button:nth-child(3n){border-right:0}
+  #sRange.seg button[data-d="custom"]{grid-column:1/-1;border-right:0;border-bottom:0;background:#fafaf9;font-weight:700}
+  #sRange.seg button[data-d="custom"].active{background:var(--o);color:#fff}
+  .custom-range{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 14px;padding:10px 12px}
+  .custom-range label{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:0}
+  .custom-range input[type=date]{width:100%;min-width:0;font-size:15px;padding:8px 9px}
+  .custom-range .btn,.custom-range #sCustomNote{grid-column:1/-1;width:100%;text-align:center}
   .so-grid{grid-template-columns:minmax(78px,98px) minmax(80px,1fr) auto;column-gap:6px}
   .so-ico{width:20px;height:20px}
   .so-name{font-size:12px}
@@ -517,7 +529,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
         <div style="display:flex;gap:8px;align-items:center"><button type="button" class="btn hidden" id="sessBackBtn">← Back</button><button class="btn pri" id="exportSess">⬇ Export Excel</button></div></div>
       <div class="filters">
         <input type="search" id="sSearch" placeholder="Search booking ID, station, charger…">
-        <div class="seg" id="sRange"><button data-d="1">Today</button><button data-d="7" class="active">7 days</button><button data-d="month">This month</button><button data-d="30">30 days</button><button data-d="90">90 days</button></div>
+        <div class="seg" id="sRange"><button data-d="1" class="active">Today</button><button data-d="3">3 Days</button><button data-d="7">7 Days</button><button data-d="30">30 Days</button><button data-d="60">60 Days</button><button data-d="90">90 Days</button><button data-d="custom">📅 Custom</button></div>
         <div class="f-drawer" id="fDrawer-sessions" role="dialog" aria-label="Session Filters">
           <div class="f-hd"><b><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 5h18l-7 8v6l-4-2v-4L3 5Z"/></svg>Filter Sessions</b><button type="button" class="f-close" data-fclose aria-label="Close filters">✕</button></div>
           <div class="f-body">
@@ -527,6 +539,12 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
           </div>
           <div class="f-ft"><button type="button" class="btn" data-freset="sessions">Reset all</button><button type="button" class="btn pri" data-fclose>Apply</button></div>
         </div>
+      </div>
+      <div class="custom-range hidden" id="sCustomBar">
+        <label>From <input type="date" id="sFrom"></label>
+        <label>To <input type="date" id="sTo"></label>
+        <button type="button" class="btn pri sm" id="sCustomApply">Apply range</button>
+        <span class="muted small" id="sCustomNote"></span>
       </div>
       <div class="csms-strip" id="csmsStrip">
         <div class="ttl">CSMS cumulative<small id="csmsRange">this month – from the CSMS Charging Sessions page</small></div>
@@ -664,7 +682,7 @@ const qs = new URLSearchParams(location.search);
 const API = (qs.get('api') || API_URL).trim();
 const DEMO = qs.get('demo') === '1';
 
-const S = { data: null, days: 7, page: 'dashboard', charts: {}, histTab: 'log', selectedOcpp: '', pickIdx: -1, backStack: [], todayMode: false, monthMode: false };
+const S = { data: null, days: 7, sessMode: '1', sessFrom: '', sessTo: '', page: 'dashboard', charts: {}, histTab: 'log', selectedOcpp: '', pickIdx: -1, backStack: [] };
 let serverSkewMs = 0;
 const nowMs = () => Date.now() + serverSkewMs;
 const $ = id => document.getElementById(id);
@@ -736,7 +754,7 @@ const CACHE_KEY = d => 'evcs_cache_v2_' + d;
 function readCache(days) { try { const c = JSON.parse(localStorage.getItem(CACHE_KEY(days)) || 'null'); return c && c.data ? c : null; } catch (_) { return null; } }
 function writeCache(days, d) { try { localStorage.setItem(CACHE_KEY(days), JSON.stringify({ at: Date.now(), data: d })); } catch (_) { try { localStorage.clear(); } catch (__) {} } }
 let loadSeq = 0;
-async function load(days = S.days) {
+async function load(days = Math.max(S.days, neededSessDays())) {
   const seq = ++loadSeq;
   setRefreshLoading(true);
   if (!DEMO) $('syncNote').textContent = S.data ? 'Updating…' : 'Fetching live data…';
@@ -756,6 +774,7 @@ async function load(days = S.days) {
     if (DEMO) showAlert('Preview mode: showing generated sample data, not real CSMS data.', true);
     else if (!d.history) showAlert('History is not available yet – deploy the new <b>Code.gs</b> in Apps Script (Deploy → Manage deployments → Edit → New version). Current status is shown.');
     renderAll();
+    syncRangeButtons();
   } catch (e) {
     if (seq !== loadSeq) return;
     const c = !DEMO ? readCache(days) : null;
@@ -985,8 +1004,9 @@ function sessStats(list) {
 function inTerritory(x) { return !!x.c; }
 function renderDashSessions() {
   const list = S.data.sess.filter(x => inTerritory(x) && sessionInPeriod(x)), st = sessStats(list);
-  const rangeTxt = S.todayMode ? `today (${fmtT(todayStartIST()).split(',')[0]})`
-    : S.monthMode ? 'this month' : `last ${S.days === 1 ? '24 hours' : S.days + ' days'}`;
+  const rangeTxt = S.sessMode === 'custom' && S.sessFrom && S.sessTo
+    ? `${fmtT(parseT(S.sessFrom + ' 00:00:00')).split(',')[0]} – ${fmtT(parseT(S.sessTo + ' 00:00:00')).split(',')[0]}`
+    : (+S.sessMode === 1 ? `today (${fmtT(todayStartIST()).split(',')[0]})` : `last ${S.sessMode} days`);
   $('dsRange').textContent = list.length ? rangeTxt : 'no sessions in period';
   $('sNow').textContent = st.ongoing; $('sDone').textContent = nf(st.done); $('sDoneSub').textContent = `${nf(st.failed)} failed`;
   $('sKwh').textContent = nf(st.kwh); $('sRev').textContent = '₹' + nf(st.rev);
@@ -1213,16 +1233,23 @@ function openHistory(i) {
 /* ---------------- sessions page ---------------- */
 const todayIST = (ms = nowMs()) => new Date(ms + 198e5).toISOString().slice(0, 10);
 function todayStartIST() { return parseT(todayIST() + ' 00:00:00'); }
-function monthStartIST() { return parseT(todayIST().slice(0, 8) + '01 00:00:00'); }
+function neededSessDays() {
+  if (S.sessMode === 'custom' && S.sessFrom) {
+    return Math.max(1, Math.ceil((+todayStartIST() - +parseT(S.sessFrom + ' 00:00:00')) / 864e5) + 1);
+  }
+  return Math.max(1, +S.sessMode || 1);
+}
 function sessionInPeriod(x) {
-  if (S.todayMode) {
-    const start = todayStartIST();
-    return !isNaN(x.t) && x.t >= start && x.t < new Date(+start + 864e5);
+  if (isNaN(x.t)) return false;
+  if (S.sessMode === 'custom' && S.sessFrom && S.sessTo) {
+    const start = parseT(S.sessFrom + ' 00:00:00');
+    const end = new Date(+parseT(S.sessTo + ' 00:00:00') + 864e5);
+    return x.t >= start && x.t < end;
   }
-  if (S.monthMode) {
-    return !isNaN(x.t) && x.t >= monthStartIST();
-  }
-  return true;
+  const days = Math.max(1, +S.sessMode || 1);
+  const end = new Date(+todayStartIST() + 864e5);
+  const start = new Date(+todayStartIST() - (days - 1) * 864e5);
+  return x.t >= start && x.t < end;
 }
 function sessFiltered() {
   const q = $('sSearch').value.trim().toLowerCase(), st = $('sStatus').value.toLowerCase(), eo = $('sEo').value, ty = $('sType').value;
@@ -1264,19 +1291,43 @@ document.querySelectorAll('#sTabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('#sTabs button').forEach(x => x.classList.toggle('active', x === b));
   ['list', 'charger'].forEach(t => $('s-' + t).classList.toggle('hidden', t !== b.dataset.t));
 });
+async function applySessionRange() {
+  syncRangeButtons();
+  const need = neededSessDays();
+  if (need > S.days) await load(need);
+  else if (S.data) { renderDashSessions(); renderSessions(); }
+}
 document.querySelectorAll('#sRange button').forEach(b => b.onclick = async () => {
-  const month = b.dataset.d === 'month';
-  const today = b.dataset.d === '1';
-  const d = month ? Math.max(1, +todayIST().slice(8, 10)) + 1 : +b.dataset.d;
-  S.monthMode = month;
-  S.todayMode = today;
-  syncRangeButtons(d, b.dataset.d);
-  await load(d);
+  const mode = b.dataset.d;
+  if (mode === 'custom') {
+    const t = todayIST();
+    $('sFrom').max = t; $('sTo').max = t;
+    if (!$('sFrom').value) $('sFrom').value = S.sessFrom || t;
+    if (!$('sTo').value) $('sTo').value = S.sessTo || t;
+    $('sCustomBar').classList.remove('hidden');
+    S.sessMode = 'custom';
+    S.sessFrom = $('sFrom').value;
+    S.sessTo = $('sTo').value;
+    $('sCustomNote').textContent = `${S.sessFrom} → ${S.sessTo}`;
+    await applySessionRange();
+    return;
+  }
+  $('sCustomBar').classList.add('hidden');
+  S.sessMode = mode;
+  await applySessionRange();
 });
-function syncRangeButtons(d, sKey) {
-  document.querySelectorAll('#hRange button').forEach(x => x.classList.toggle('active', +x.dataset.d === d));
-  const want = sKey !== undefined ? String(sKey) : (S.monthMode ? 'month' : S.todayMode ? '1' : String(d === 1 ? '' : d));
-  document.querySelectorAll('#sRange button').forEach(x => x.classList.toggle('active', x.dataset.d === want));
+$('sCustomApply').onclick = async () => {
+  const t = todayIST();
+  let f = $('sFrom').value || t, to = $('sTo').value || f;
+  if (f > to) { [f, to] = [to, f]; $('sFrom').value = f; $('sTo').value = to; }
+  S.sessMode = 'custom'; S.sessFrom = f; S.sessTo = to;
+  $('sCustomNote').textContent = `${f} → ${to}`;
+  await applySessionRange();
+};
+['sFrom', 'sTo'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') $('sCustomApply').click(); }));
+function syncRangeButtons() {
+  document.querySelectorAll('#hRange button').forEach(x => x.classList.toggle('active', +x.dataset.d === S.days));
+  document.querySelectorAll('#sRange button').forEach(x => x.classList.toggle('active', x.dataset.d === S.sessMode));
 }
 $('exportSess').onclick = () => {
   const list = sessFiltered();
@@ -1558,6 +1609,7 @@ function go(page, opts = {}) {
   history.replaceState(null, '', location.pathname + location.search + '#' + page);
   updateBackButtons();
   syncFilterFab();
+  if (page === 'sessions' && S.data && neededSessDays() > S.days) load(neededSessDays());
   window.scrollTo(0, 0);
 }
 const DRAWER_FILTERS = {
@@ -1624,16 +1676,15 @@ $('hPickSearch').addEventListener('keydown', e => {
 document.addEventListener('click', e => { if (!$('hPick').contains(e.target)) closeSitePick(); });
 $('hEo').onchange = () => { renderAllHist(); syncFilterFab(); }; $('hEvType').onchange = renderAllHist; $('snapTime').onchange = renderSnap;
 document.querySelectorAll('#hRange button').forEach(b => b.onclick = async () => {
-  S.monthMode = false;
-  S.todayMode = false;
-  syncRangeButtons(+b.dataset.d);
-  await load(+b.dataset.d);
+  const d = +b.dataset.d;
+  await load(d);
+  syncRangeButtons();
 });
 document.querySelectorAll('#hAllTabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('#hAllTabs button').forEach(x => x.classList.toggle('active', x === b));
   ['log', 'matrix', 'snap'].forEach(t => $('hAll-' + t).classList.toggle('hidden', t !== b.dataset.t));
 });
-$('refreshBtn').onclick = () => load();
+$('refreshBtn').onclick = () => load(Math.max(S.days, neededSessDays()));
 
 /* ---------------- PWA install popup & service worker ---------------- */
 let deferredInstallPrompt = null;
