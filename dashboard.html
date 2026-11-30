@@ -682,7 +682,7 @@ const qs = new URLSearchParams(location.search);
 const API = (qs.get('api') || API_URL).trim();
 const DEMO = qs.get('demo') === '1';
 
-const S = { data: null, days: 7, sessMode: '1', sessFrom: '', sessTo: '', page: 'dashboard', charts: {}, histTab: 'log', selectedOcpp: '', pickIdx: -1, backStack: [] };
+const S = { data: null, days: 7, fetchedDays: 0, sessMode: '1', sessFrom: '', sessTo: '', page: 'dashboard', charts: {}, histTab: 'log', selectedOcpp: '', pickIdx: -1, backStack: [] };
 let serverSkewMs = 0;
 const nowMs = () => Date.now() + serverSkewMs;
 const $ = id => document.getElementById(id);
@@ -733,55 +733,68 @@ async function fetchJsonWithTimeout(url, ms = 20000) {
     return await r.json();
   } finally { if (timer) clearTimeout(timer); }
 }
+const inflightFetches = {};
 async function fetchData(days) {
-  if (DEMO) return demoData(days);
+  if (DEMO) return demoData(Math.max(days, 90));
+  if (inflightFetches[days]) return inflightFetches[days];
   const base = `${API}${API.includes('?') ? '&' : '?'}action=all&days=${days}`;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const url = `${base}&_=${Date.now()}_${attempt}`;
-    try {
-      let d;
-      try { d = await fetchJsonWithTimeout(url, 20000); }
-      catch (_) { d = await jsonp(url); }
-      if (!d || d.ok === false) throw new Error((d && d.error) || 'Invalid data from Google Sheet.');
-      return d;
-    } catch (err) {
-      if (attempt === 1) throw err;
-      await new Promise(r => setTimeout(r, 1000));
+  const timeoutMs = days > 7 ? 35000 : 20000;
+  inflightFetches[days] = (async () => {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const url = `${base}&_=${Date.now()}_${attempt}`;
+      try {
+        let d;
+        try { d = await fetchJsonWithTimeout(url, timeoutMs); }
+        catch (_) { d = await jsonp(url); }
+        if (!d || d.ok === false) throw new Error((d && d.error) || 'Invalid data from Google Sheet.');
+        return d;
+      } catch (err) {
+        if (attempt === 1) throw err;
+        await new Promise(r => setTimeout(r, 1000));
+      }
     }
-  }
+  })().finally(() => { delete inflightFetches[days]; });
+  return inflightFetches[days];
 }
 const CACHE_KEY = d => 'evcs_cache_v2_' + d;
 function readCache(days) { try { const c = JSON.parse(localStorage.getItem(CACHE_KEY(days)) || 'null'); return c && c.data ? c : null; } catch (_) { return null; } }
 function writeCache(days, d) { try { localStorage.setItem(CACHE_KEY(days), JSON.stringify({ at: Date.now(), data: d })); } catch (_) { try { localStorage.clear(); } catch (__) {} } }
-let loadSeq = 0;
-async function load(days = Math.max(S.days, neededSessDays())) {
-  const seq = ++loadSeq;
-  setRefreshLoading(true);
-  if (!DEMO) $('syncNote').textContent = S.data ? 'Updating…' : 'Fetching live data…';
+let loadSeq = 0, prewarmTimer = null;
+async function load(days = Math.max(7, S.days, neededSessDays()), opts = {}) {
+  const quiet = !!opts.quiet;
+  const seq = quiet ? loadSeq : ++loadSeq;
+  if (!quiet) {
+    setRefreshLoading(true);
+    if (!DEMO) $('syncNote').textContent = S.data ? `Updating (${days}d)…` : 'Fetching live data…';
+  }
   try {
     const d = await fetchData(days);
-    if (seq !== loadSeq) return;                     // a newer request was started – ignore this answer
+    if (seq !== loadSeq) return;                     // a newer user request was started – ignore this answer
+    if (quiet && S.fetchedDays >= days) return;
     if (!DEMO && d.built_at) {
       const built = parseT(d.built_at);
       serverSkewMs = (!isNaN(built) && Math.abs(+built - Date.now()) > 36e5) ? (+built - Date.now()) : 0;
     } else serverSkewMs = 0;
     if (!DEMO) writeCache(days, JSON.parse(JSON.stringify(d)));
-    S.days = days;
+    S.fetchedDays = DEMO ? 90 : days;
     prepare(d);
     S.data = d;
-    hideAlert();
+    if (!quiet) hideAlert();
     $('syncNote').textContent = d.built_at ? `Built ${fmtT(d.built_at)}` : '';
     if (DEMO) showAlert('Preview mode: showing generated sample data, not real CSMS data.', true);
     else if (!d.history) showAlert('History is not available yet – deploy the new <b>Code.gs</b> in Apps Script (Deploy → Manage deployments → Edit → New version). Current status is shown.');
     renderAll();
     syncRangeButtons();
+    if (!DEMO && S.fetchedDays < 90 && !prewarmTimer) {
+      prewarmTimer = setTimeout(() => { prewarmTimer = null; if (S.fetchedDays < 90) load(90, { quiet: true }); }, 600);
+    }
   } catch (e) {
-    if (seq !== loadSeq) return;
+    if (quiet || seq !== loadSeq) return;
     const c = !DEMO ? readCache(days) : null;
     if (!S.data && c) {
       try {
         const d = JSON.parse(JSON.stringify(c.data));
-        S.days = days; prepare(d); S.data = d; renderAll();
+        S.fetchedDays = days; prepare(d); S.data = d; renderAll();
         $('syncNote').textContent = 'Offline copy';
         showAlert(`Offline: could not reach Google Sheet (${esc(e.message)}). Showing your device's last saved copy from ${fmtT(new Date(c.at), true)}. <a href="#" onclick="load();return false" style="color:inherit;font-weight:700">Retry</a>`);
         return;
@@ -789,7 +802,7 @@ async function load(days = Math.max(S.days, neededSessDays())) {
     }
     showAlert(`Could not load live data: ${esc(e.message)}${S.data ? ' – showing previously loaded view.' : ''} <a href="#" onclick="load();return false" style="color:inherit;font-weight:700">Retry</a>`);
     $('syncNote').textContent = S.data ? 'Offline copy' : 'Load failed';
-  } finally { if (seq === loadSeq) setRefreshLoading(false); }
+  } finally { if (!quiet && seq === loadSeq) setRefreshLoading(false); }
 }
 function showAlert(html, demo) { const a = $('alert'); a.innerHTML = html; a.className = 'alert show' + (demo ? ' demo' : ''); }
 function hideAlert() { $('alert').className = 'alert'; }
@@ -1122,8 +1135,15 @@ function renderHistory() {
   if (c) renderSingle(c); else renderAllHist();
   if (S.page === 'history') syncFilterFab();
 }
+function histSlice() {
+  const h = S.data.history, cutoff = nowMs() - S.days * 864e5;
+  let startIdx = h.dates.findIndex(dt => +dt >= cutoff);
+  if (startIdx < 0) startIdx = h.dates.length;
+  return { startIdx, times: h.times.slice(startIdx), dates: h.dates.slice(startIdx), cutoff };
+}
 function renderSingle(c) {
-  const h = S.data.history, s = c.hs, dates = h.dates;
+  const { startIdx, dates, cutoff } = histSlice();
+  const s = (c.hs || '').slice(startIdx);
   $('hsName').textContent = c.station;
   $('hsMeta').textContent = `${c.ocpp} · ${c.eo} / ${c.so} · ${c.city} · ${c.type} ${c.power}`;
   $('hsNow').innerHTML = `<span class="pill ${c.on ? 'on' : 'off'}" style="font-size:15px">${c.on ? 'Online' : 'Offline'}</span>`;
@@ -1170,9 +1190,9 @@ function renderSingle(c) {
       <td>${p.ongoing ? '<b>Still ' + (p.st === '1' ? 'online' : 'offline') + '</b>' : fmtT(p.to, true)}</td>
       <td class="num">${p.first ? '≥ ' : ''}${fmtDur(p.hours)}</td></tr>`).join('')
     : '<tr><td colspan="4" class="empty">No hourly history for this charger in the selected range yet.</td></tr>';
-  const ss = sessStats(c.sess);
-  $('hsSessNote').textContent = c.sess.length ? `${ss.done} completed · ${ss.failed} failed · ${nf(ss.kwh)} kWh · ₹${nf(ss.rev)}` : '';
-  $('hsSessBody').innerHTML = c.sess.length ? c.sess.map(sessRow).join('') : '<tr><td colspan="7" class="empty">No charging sessions in the selected range.</td></tr>';
+  const sc = c.sess.filter(x => !isNaN(x.t) && x.t >= cutoff), ss = sessStats(sc);
+  $('hsSessNote').textContent = sc.length ? `${ss.done} completed · ${ss.failed} failed · ${nf(ss.kwh)} kWh · ₹${nf(ss.rev)}` : '';
+  $('hsSessBody').innerHTML = sc.length ? sc.map(sessRow).join('') : '<tr><td colspan="7" class="empty">No charging sessions in the selected range.</td></tr>';
   const cl = c.comp || [];
   $('hsCompNote').textContent = cl.length ? `${cl.filter(x => x.open).length} open · ${cl.filter(x => !x.open).length} resolved` : '';
   $('hsCompBody').innerHTML = cl.length ? cl.map(x => `<tr><td class="small">${esc(x.id)}</td><td class="nw">${fmtT(x.t, true)}</td>
@@ -1185,34 +1205,54 @@ function sessRow(x) { return `<tr><td class="small">${esc(x.id)}</td><td>${sessP
   <td class="num">${x.min != null ? fmtDur(x.min / 60) : '–'}</td><td class="num">${x.kwh != null ? nf(x.kwh, 2) : '–'}</td><td class="num">${x.price != null ? nf(x.price) : '–'}</td></tr>`; }
 function allFiltered() { const eo = $('hEo').value; return S.data.chargers.filter(c => !eo || c.eo === eo); }
 function renderAllHist() {
+  const { startIdx, times, dates, cutoff } = histSlice();
   const eo = $('hEo').value;
-  const ev = $('hEvType').value;
-  const log = (S.data.log || []).filter(e => (!eo || e.eo === eo) && (!ev || e.event === ev)).sort((x, y) => parseT(y.time) - parseT(x.time));
-  $('logCount').textContent = `${log.length} events · ${log.filter(e => e.event === 'Went Offline').length} went offline · ${log.filter(e => e.event === 'Came Online').length} came online`;
-  const byOcpp = Object.fromEntries(S.data.chargers.map(c => [c.ocpp, c]));
-  $('logBody').innerHTML = log.length ? log.map(e => { const c = byOcpp[e.ocpp]; return `<tr class="click" onclick="${c ? `openHistory(${c.i})` : ''}">
-      <td class="strong">${fmtT(e.time, true)}</td>
-      <td><span class="pill ${e.event.includes('Online') ? 'on' : 'off'}">${esc(e.event)}</span></td>
-      <td class="name">${esc(c ? c.station : e.name)}</td><td class="small">${esc(e.ocpp)}</td>
-      <td class="small">${esc(e.eo)}<div class="muted">${esc(e.so)}</div></td>
-      <td class="small">${e.since ? fmtT(e.since, true) : '<span class="muted">–</span>'}</td>
-      <td class="num">${e.hours ? fmtDur(e.hours) : '–'}</td></tr>`; }).join('')
-    : '<tr><td colspan="7" class="empty">No status changes in the selected range.</td></tr>';
-
-  // matrix
-  const h = S.data.history, list = allFiltered();
-  $('matrixNote').textContent = h.times.length ? `${h.times.length} hourly checks from ${fmtT(h.dates[0], true)} to ${fmtT(h.dates[h.dates.length - 1], true)}. Hover a box to see the time.` : 'No hourly history yet.';
-  const tl = h.dates.map(d => fmtT(d));
-  $('matrixBody').innerHTML = list.map(c => { const known = [...c.hs].filter(x => x !== '-'), on = known.filter(x => x === '1').length;
-    return `<tr class="click" onclick="openHistory(${c.i})"><td class="name" style="white-space:nowrap">${esc(c.station)}<small>${esc(c.ocpp)} · ${esc(c.eo)}</small></td>
-      <td class="num">${known.length ? pct(on, known.length) + '%' : '–'}</td>
-      <td class="cells"><div>${[...(c.hs || '')].map((x, i) => `<i class="${x === '1' ? 'u' : x === '0' ? 'd' : ''}" title="${tl[i]} – ${x === '1' ? 'Online' : x === '0' ? 'Offline' : 'No data'}"></i>`).join('') || '<span class="muted small">no data</span>'}</div></td></tr>`; }).join('');
-
-  // snapshot
-  const sel = $('snapTime'), prev = sel.value;
-  sel.innerHTML = h.times.map((t, i) => ({ t, i })).reverse().map(x => `<option value="${x.i}">${fmtT(h.dates[x.i], true)}</option>`).join('');
-  if (prev && +prev < h.times.length) sel.value = prev;
-  renderSnap();
+  if (S.histTab === 'log') {
+    const ev = $('hEvType').value;
+    const log = (S.data.log || []).filter(e => (!eo || e.eo === eo) && (!ev || e.event === ev) && +parseT(e.time) >= cutoff).sort((x, y) => parseT(y.time) - parseT(x.time));
+    $('logCount').textContent = `${log.length} events · ${log.filter(e => e.event === 'Went Offline').length} went offline · ${log.filter(e => e.event === 'Came Online').length} came online`;
+    const byOcpp = Object.fromEntries(S.data.chargers.map(c => [c.ocpp, c]));
+    $('logBody').innerHTML = log.length ? log.map(e => { const c = byOcpp[e.ocpp]; return `<tr class="click" onclick="${c ? `openHistory(${c.i})` : ''}">
+        <td class="strong">${fmtT(e.time, true)}</td>
+        <td><span class="pill ${e.event.includes('Online') ? 'on' : 'off'}">${esc(e.event)}</span></td>
+        <td class="name">${esc(c ? c.station : e.name)}</td><td class="small">${esc(e.ocpp)}</td>
+        <td class="small">${esc(e.eo)}<div class="muted">${esc(e.so)}</div></td>
+        <td class="small">${e.since ? fmtT(e.since, true) : '<span class="muted">–</span>'}</td>
+        <td class="num">${e.hours ? fmtDur(e.hours) : '–'}</td></tr>`; }).join('')
+      : '<tr><td colspan="7" class="empty">No status changes in the selected range.</td></tr>';
+  }
+  if (S.histTab === 'matrix') {
+    const list = allFiltered();
+    $('matrixNote').textContent = times.length ? `${times.length} hourly checks from ${fmtT(dates[0], true)} to ${fmtT(dates[dates.length - 1], true)}. Hover a box to see the time.` : 'No hourly history yet.';
+    const step = times.length > 168 ? Math.ceil(times.length / 168) : 1;
+    const tl = step === 1 ? dates.map(d => fmtT(d)) : null;
+    $('matrixBody').innerHTML = list.map(c => {
+      const slice = (c.hs || '').slice(startIdx), known = [...slice].filter(x => x !== '-'), on = known.filter(x => x === '1').length;
+      let cells = '';
+      if (slice) {
+        if (step === 1) {
+          cells = [...slice].map((x, i) => `<i class="${x === '1' ? 'u' : x === '0' ? 'd' : ''}" title="${tl[i]} – ${x === '1' ? 'Online' : x === '0' ? 'Offline' : 'No data'}"></i>`).join('');
+        } else {
+          for (let j = 0; j < slice.length; j += step) {
+            const seg = slice.slice(j, j + step), endIdx = Math.min(j + step - 1, dates.length - 1);
+            let u = 0, d = 0; for (const ch of seg) { if (ch === '1') u++; else if (ch === '0') d++; }
+            const cls = (u + d === 0) ? '' : (u >= d ? 'u' : 'd');
+            const tip = `${fmtT(dates[j])} – ${fmtT(dates[endIdx])}: ${u + d ? `${u}/${u + d} online` : 'No data'}`;
+            cells += `<i class="${cls}" title="${tip}"></i>`;
+          }
+        }
+      } else cells = '<span class="muted small">no data</span>';
+      return `<tr class="click" onclick="openHistory(${c.i})"><td class="name" style="white-space:nowrap">${esc(c.station)}<small>${esc(c.ocpp)} · ${esc(c.eo)}</small></td>
+        <td class="num">${known.length ? pct(on, known.length) + '%' : '–'}</td>
+        <td class="cells"><div>${cells}</div></td></tr>`;
+    }).join('');
+  }
+  if (S.histTab === 'snap') {
+    const sel = $('snapTime'), prev = sel.value;
+    sel.innerHTML = times.map((t, i) => ({ t, idx: startIdx + i })).reverse().map(x => `<option value="${x.idx}">${fmtT(dates[x.idx - startIdx], true)}</option>`).join('');
+    if (prev && +prev >= startIdx && +prev < startIdx + times.length) sel.value = prev;
+    renderSnap();
+  }
 }
 function renderSnap() {
   const h = S.data.history, i = +$('snapTime').value, list = allFiltered();
@@ -1294,8 +1334,8 @@ document.querySelectorAll('#sTabs button').forEach(b => b.onclick = () => {
 async function applySessionRange() {
   syncRangeButtons();
   const need = neededSessDays();
-  if (need > S.days) await load(need);
-  else if (S.data) { renderDashSessions(); renderSessions(); }
+  if (S.data) { renderDashSessions(); renderSessions(); }
+  if (need > S.fetchedDays) await load(Math.max(need, 90));
 }
 document.querySelectorAll('#sRange button').forEach(b => b.onclick = async () => {
   const mode = b.dataset.d;
@@ -1542,20 +1582,20 @@ $('exportStatus').onclick = () => {
     `EVCS Status ${new Date().toLocaleDateString('en-GB').replace(/\//g, '-')}.xlsx`);
 };
 $('exportHist').onclick = () => {
-  const h = S.data.history, c = selectedCharger();
+  const { startIdx, times, dates, cutoff } = histSlice(), c = selectedCharger();
   const stamp = new Date().toLocaleDateString('en-GB').replace(/\//g, '-');
   if (c) {
-    const ps = periods(c.hs, h.dates);
+    const s = (c.hs || '').slice(startIdx), ps = periods(s, dates);
     saveXlsx([
       ['Periods', [['Status', 'From', 'To', 'Duration (h)'], ...ps.map(p => [p.st === '1' ? 'Online' : 'Offline', fmtT(p.from, true), p.ongoing ? 'ongoing' : fmtT(p.to, true), Math.round(p.hours * 10) / 10])]],
-      ['Hourly', [['Time (IST)', 'Status'], ...h.times.map((t, i) => [t, c.hs[i] === '1' ? 'Online' : c.hs[i] === '0' ? 'Offline' : ''])]]
+      ['Hourly', [['Time (IST)', 'Status'], ...times.map((t, i) => [t, s[i] === '1' ? 'Online' : s[i] === '0' ? 'Offline' : ''])]]
     ], `EVCS History ${c.ocpp} ${stamp}.xlsx`);
   } else {
     const list = allFiltered();
     saveXlsx([
       ['Status Log', [['Time (IST)', 'Event', 'Station', 'OCPP ID', 'EO', 'SO', 'Previous state since', 'Previous state hours'],
-        ...(S.data.log || []).filter(e => list.some(c => c.ocpp === e.ocpp)).map(e => [e.time, e.event, e.name, e.ocpp, e.eo, e.so, e.since, e.hours])]],
-      ['Hourly Grid', [['Station', 'OCPP ID', 'EO', ...h.times], ...list.map(c => [c.station, c.ocpp, c.eo, ...h.times.map((t, i) => c.hs[i] === '1' ? 1 : c.hs[i] === '0' ? 0 : '')])]]
+        ...(S.data.log || []).filter(e => +parseT(e.time) >= cutoff && list.some(c => c.ocpp === e.ocpp)).map(e => [e.time, e.event, e.name, e.ocpp, e.eo, e.so, e.since, e.hours])]],
+      ['Hourly Grid', [['Station', 'OCPP ID', 'EO', ...times], ...list.map(c => { const s = (c.hs || '').slice(startIdx); return [c.station, c.ocpp, c.eo, ...times.map((t, i) => s[i] === '1' ? 1 : s[i] === '0' ? 0 : '')]; })]]
     ], `EVCS History ${stamp}.xlsx`);
   }
 };
@@ -1609,7 +1649,7 @@ function go(page, opts = {}) {
   history.replaceState(null, '', location.pathname + location.search + '#' + page);
   updateBackButtons();
   syncFilterFab();
-  if (page === 'sessions' && S.data && neededSessDays() > S.days) load(neededSessDays());
+  if (page === 'sessions' && S.data && neededSessDays() > S.fetchedDays) load(Math.max(neededSessDays(), 90));
   window.scrollTo(0, 0);
 }
 const DRAWER_FILTERS = {
@@ -1677,14 +1717,18 @@ document.addEventListener('click', e => { if (!$('hPick').contains(e.target)) cl
 $('hEo').onchange = () => { renderAllHist(); syncFilterFab(); }; $('hEvType').onchange = renderAllHist; $('snapTime').onchange = renderSnap;
 document.querySelectorAll('#hRange button').forEach(b => b.onclick = async () => {
   const d = +b.dataset.d;
-  await load(d);
+  S.days = d;
   syncRangeButtons();
+  if (S.data) renderHistory();
+  if (d > S.fetchedDays) await load(Math.max(d, 90));
 });
 document.querySelectorAll('#hAllTabs button').forEach(b => b.onclick = () => {
+  S.histTab = b.dataset.t;
   document.querySelectorAll('#hAllTabs button').forEach(x => x.classList.toggle('active', x === b));
-  ['log', 'matrix', 'snap'].forEach(t => $('hAll-' + t).classList.toggle('hidden', t !== b.dataset.t));
+  ['log', 'matrix', 'snap'].forEach(t => $('hAll-' + t).classList.toggle('hidden', t !== S.histTab));
+  if (S.data && !selectedCharger()) renderAllHist();
 });
-$('refreshBtn').onclick = () => load(Math.max(S.days, neededSessDays()));
+$('refreshBtn').onclick = () => load(Math.max(7, S.fetchedDays, S.days, neededSessDays()));
 
 /* ---------------- PWA install popup & service worker ---------------- */
 let deferredInstallPrompt = null;
