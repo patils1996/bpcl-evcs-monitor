@@ -51,6 +51,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 .btn-side.install-btn{border-color:var(--o);background:rgba(249,115,22,.16);color:#fed7aa}
 .btn-side.install-btn:hover{background:var(--o);color:#fff}
 .live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--g);margin-right:6px;box-shadow:0 0 0 3px rgba(16,185,129,.25)}
+.terr-pick{padding:0 8px 16px}
+.terr-pick label{display:block;color:#a8a29e;font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin-bottom:5px}
+.terr-pick select{width:100%;padding:9px 10px;border-radius:10px;border:1px solid #57534e;background:#292524;color:#fff;font-weight:600}
+.terr-pick select:focus{outline:2px solid var(--o)}
+.terr-chip{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:var(--o-bg);color:var(--o2);font-size:12px;font-weight:700;vertical-align:middle}
 
 /* ---------- main ---------- */
 .main{padding:26px 30px 40px;min-width:0}
@@ -259,6 +264,9 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   .kpis.s5{grid-template-columns:repeat(3,minmax(0,1fr))}
   .site-pick{min-width:0;width:100%}
+  .terr-pick{padding:0;min-width:0;max-width:210px;flex:0 1 auto}
+  .terr-pick label{display:none}
+  .terr-pick select{padding:6px 9px;font-size:12.5px}
 
   /* Mobile side filter drawer & right-edge vertical handle */
   .f-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:46;display:block;opacity:0;pointer-events:none;transition:opacity .22s ease}
@@ -283,12 +291,14 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
   .filter-fab .fab-cnt{min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--o);color:#fff;font-family:var(--fd);font-weight:800;font-size:11.5px;display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
 }
 @media (max-width:720px){
-  .side{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:auto auto;align-items:center;column-gap:8px;row-gap:7px;padding:9px 12px;padding-top:calc(9px + env(safe-area-inset-top))}
+  .side{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-auto-rows:auto;align-items:center;column-gap:8px;row-gap:7px;padding:9px 12px;padding-top:calc(9px + env(safe-area-inset-top))}
   .brand{grid-column:1;grid-row:1;padding:0;min-width:0}
   .side-foot{display:contents}
   #installSideBtn{grid-column:2;grid-row:1;padding:6px 10px;font-size:12px;min-height:34px}
   #refreshBtn{grid-column:3;grid-row:1;padding:6px 10px;font-size:12px;min-height:34px}
-  .upd-wrap{grid-column:1/-1;grid-row:2;display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:6px;border-top:1px solid #332e2a;font-size:11.5px;text-align:left;min-width:0;flex-wrap:wrap}
+  .terr-pick{grid-column:1/-1;max-width:none;width:100%;padding:0}
+  .terr-pick select{width:100%;padding:7px 10px;font-size:14px;border-radius:9px}
+  .upd-wrap{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:6px;border-top:1px solid #332e2a;font-size:11.5px;text-align:left;min-width:0;flex-wrap:wrap}
   .upd-main{display:inline-flex;align-items:center;gap:5px;min-width:0}
   #syncNote{max-width:none;margin-top:0;font-size:11px;margin-left:auto}
 }
@@ -355,8 +365,9 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
   <aside class="side">
     <div class="brand">
       <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div>
-      <div><b>BPCL EVCS Monitor</b><small>Belgaum Retail Territory</small></div>
+      <div><b>BPCL EVCS Monitor</b><small id="brandSub">Belgaum Retail Territory</small></div>
     </div>
+    <div class="terr-pick hidden"><label for="terrSel">Territory</label><select id="terrSel"><option value="">All territories</option></select></div>
     <nav class="nav">
       <button data-page="dashboard" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span class="lbl-full">Dashboard</span><span class="lbl-mob">Home</span></button>
       <button data-page="status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1.2" fill="currentColor"/><circle cx="3.5" cy="12" r="1.2" fill="currentColor"/><circle cx="3.5" cy="18" r="1.2" fill="currentColor"/></svg><span class="lbl-full">Chargers Status List</span><span class="lbl-mob">Status</span></button>
@@ -682,7 +693,7 @@ const qs = new URLSearchParams(location.search);
 const API = (qs.get('api') || API_URL).trim();
 const DEMO = qs.get('demo') === '1';
 
-const S = { data: null, days: 7, fetchedDays: 0, sessMode: '1', sessFrom: '', sessTo: '', page: 'dashboard', charts: {}, histTab: 'log', selectedOcpp: '', pickIdx: -1, backStack: [] };
+const S = { full: null, data: null, days: 7, fetchedDays: 0, sessMode: '1', sessFrom: '', sessTo: '', page: 'dashboard', charts: {}, histTab: 'log', selectedOcpp: '', pickIdx: -1, backStack: [] };
 let serverSkewMs = 0;
 const nowMs = () => Date.now() + serverSkewMs;
 const $ = id => document.getElementById(id);
@@ -778,7 +789,8 @@ async function load(days = Math.max(7, S.days, neededSessDays()), opts = {}) {
     if (!DEMO) writeCache(days, JSON.parse(JSON.stringify(d)));
     S.fetchedDays = DEMO ? 90 : days;
     prepare(d);
-    S.data = d;
+    S.full = d;
+    S.data = viewFor(d);
     if (!quiet) hideAlert();
     $('syncNote').textContent = d.built_at ? `Built ${fmtT(d.built_at)}` : '';
     if (DEMO) showAlert('Preview mode: showing generated sample data, not real CSMS data.', true);
@@ -794,7 +806,7 @@ async function load(days = Math.max(7, S.days, neededSessDays()), opts = {}) {
     if (!S.data && c) {
       try {
         const d = JSON.parse(JSON.stringify(c.data));
-        S.fetchedDays = days; prepare(d); S.data = d; renderAll();
+        S.fetchedDays = days; prepare(d); S.full = d; S.data = viewFor(d); renderAll();
         $('syncNote').textContent = 'Offline copy';
         showAlert(`Offline: could not reach Google Sheet (${esc(e.message)}). Showing your device's last saved copy from ${fmtT(new Date(c.at), true)}. <a href="#" onclick="load();return false" style="color:inherit;font-weight:700">Retry</a>`);
         return;
@@ -898,9 +910,53 @@ function periods(s, dates) {
   return out;
 }
 
+/* ---------------- territory filter ---------------- */
+S.terr = (() => { try { return localStorage.getItem('evcs_terr') || ''; } catch (_) { return ''; } })();
+function territoriesOf(d) { const m = {}; (d?.chargers || []).forEach(c => { const t = c.territory || ''; if (t) m[t] = (m[t] || 0) + 1; }); return m; }
+/** Same data, limited to one territory (or everything when no territory is chosen). */
+function viewFor(full) {
+  const terrs = territoriesOf(full);
+  if (S.terr && !terrs[S.terr]) S.terr = '';
+  if (!S.terr) { full.chargers.forEach((c, i) => { c.i = i; }); return full; }
+  const keep = new Set(full.chargers.filter(c => c.territory === S.terr).map(c => c.ocpp));
+  const v = Object.assign({}, full);
+  v.chargers = full.chargers.filter(c => keep.has(c.ocpp));
+  v.chargers.forEach((c, i) => { c.i = i; });
+  v.sess = (full.sess || []).filter(x => x.c && keep.has(x.c.ocpp));
+  v.comp = (full.comp || []).filter(x => x.c && keep.has(x.c.ocpp));
+  v.log = (full.log || []).filter(e => keep.has(e.ocpp));
+  const h = full.history || { times: [], s: {} };
+  const ids = [...keep].filter(id => h.s && h.s[id]);
+  v.history = Object.assign({}, h, {
+    online: (h.times || []).map((_, i) => ids.filter(id => h.s[id][i] === '1').length),
+    offline: (h.times || []).map((_, i) => ids.filter(id => h.s[id][i] === '0').length)
+  });
+  return v;
+}
+function fillTerritories() {
+  const src = S.full || S.data, terrs = territoriesOf(src), names = Object.keys(terrs).sort((a, b) => a.localeCompare(b));
+  const sel = $('terrSel');
+  sel.innerHTML = `<option value="">All territories (${src.chargers.length})</option>` + names.map(t => `<option value="${esc(t)}">${esc(t)} (${terrs[t]})</option>`).join('');
+  sel.value = S.terr;
+  sel.closest('.terr-pick').classList.toggle('hidden', names.length < 2);
+  $('brandSub').textContent = S.terr || (names.length === 1 ? names[0] : names.length ? `${names.length} territories` : 'Belgaum Retail Territory');
+}
+function setTerritory(t) {
+  S.terr = t || '';
+  try { localStorage.setItem('evcs_terr', S.terr); } catch (_) {}
+  if (!S.full) return;
+  S.data = viewFor(S.full);
+  if (S.selectedOcpp && !selectedCharger()) S.selectedOcpp = '';
+  renderAll();
+  syncRangeButtons();
+  syncFilterFab();
+}
+$('terrSel').onchange = e => setTerritory(e.target.value);
+
 /* ---------------- render ---------------- */
 function renderAll() {
   const d = S.data;
+  fillTerritories();
   $('lastUpdated').textContent = d.last_updated ? fmtT(d.last_updated, true) : '–';
   fillFilters();
   renderDashboard();
@@ -928,10 +984,15 @@ function fillFilters() {
 
 function renderDashboard() {
   const ch = S.data.chargers, a = counts(ch);
-  const fameType = uniq(ch.map(c => c.type)).find(t => t.toUpperCase() === 'FAME') || 'FAME';
-  const nonType = uniq(ch.map(c => c.type)).find(t => t.toUpperCase() !== 'FAME') || 'NON FAME';
-  const fame = counts(ch.filter(c => c.type.toUpperCase() === 'FAME')), non = counts(ch.filter(c => c.type.toUpperCase() !== 'FAME'));
-  $('kTotal').textContent = a.total; $('kTotalSub').textContent = `${uniq(ch.map(c => c.eo)).length} EOs · ${uniq(ch.map(c => c.so)).length} SOs`;
+  const fameList = ch.filter(c => c.type.toUpperCase() === 'FAME');
+  const nonList = ch.some(c => c.type.toUpperCase() === 'NON FAME')
+    ? ch.filter(c => c.type.toUpperCase() === 'NON FAME')
+    : ch.filter(c => c.type.toUpperCase() !== 'FAME');
+  const fameType = uniq(fameList.map(c => c.type))[0] || 'FAME';
+  const nonType = uniq(nonList.map(c => c.type))[0] || 'NON FAME';
+  const fame = counts(fameList), non = counts(nonList);
+  const nT = Object.keys(territoriesOf(S.data)).length;
+  $('kTotal').textContent = a.total; $('kTotalSub').textContent = (nT > 1 ? `${nT} territories · ` : '') + `${uniq(ch.map(c => c.eo)).length} EOs · ${uniq(ch.map(c => c.so)).length} SOs`;
   $('kOn').textContent = a.on; $('kOnSub').textContent = pct(a.on, a.total) + '% of chargers';
   $('kOff').textContent = a.off; $('kOffSub').textContent = pct(a.off, a.total) + '% of chargers';
   $('kPct').textContent = pct(a.on, a.total) + '%'; $('kPctBar').style.width = pct(a.on, a.total) + '%';
@@ -957,14 +1018,22 @@ function renderDashboard() {
   });
 
   // EO tables
-  const eoRows = (list, typeFilter) => { const eos = uniq(list.map(c => c.eo)); let T = { on: 0, off: 0, total: 0 };
-    const rows = eos.map(eo => { const k = counts(list.filter(c => c.eo === eo)); T.on += k.on; T.off += k.off; T.total += k.total;
+  const multiTerr = Object.keys(territoriesOf(S.data)).length > 1;
+  const grpOf = c => multiTerr ? (c.territory || 'Other') : (c.eo || 'Not assigned');
+  document.querySelectorAll('#eoTable, #fameTable').forEach(t => { const th = t.closest('table').querySelector('thead th'); if (th) th.textContent = multiTerr ? 'Territory' : 'EO'; });
+  const eoCard = $('eoTable').closest('.card').querySelector('h3'); if (eoCard && !eoCard.dataset.fixed) { eoCard.dataset.fixed = '1'; eoCard.dataset.orig = eoCard.textContent; }
+  if (eoCard) eoCard.textContent = multiTerr ? 'Territories' : (eoCard.dataset.orig || 'Territory EO');
+  const eoRows = (list, typeFilter) => { const eos = [...new Set(list.map(grpOf))].sort((a, b) => a === 'Not assigned' ? 1 : b === 'Not assigned' ? -1 : a.localeCompare(b)); let T = { on: 0, off: 0, total: 0 };
+    const rows = eos.map(eo => { const k = counts(list.filter(c => grpOf(c) === eo)); T.on += k.on; T.off += k.off; T.total += k.total;
       return `<tr class="click" data-eo="${esc(eo)}" data-ty="${esc(typeFilter || '')}"><td>${esc(eo)}</td><td class="num" style="color:var(--r)">${k.off}</td><td class="num" style="color:var(--g)">${k.on}</td><td class="num">${k.total}</td><td class="num">${pct(k.on, k.total)}%</td></tr>`; }).join('');
     return rows + `<tr class="tot click" data-eo="" data-ty="${esc(typeFilter || '')}"><td>Grand Total</td><td class="num">${T.off}</td><td class="num">${T.on}</td><td class="num">${T.total}</td><td class="num">${pct(T.on, T.total)}%</td></tr>`; };
   $('eoTable').innerHTML = eoRows(ch, '');
   $('fameTable').innerHTML = eoRows(ch.filter(c => c.type.toUpperCase() === 'FAME'), fameType);
   document.querySelectorAll('#eoTable tr[data-eo], #fameTable tr[data-eo]').forEach(tr => {
-    tr.onclick = () => openStatusFilter({ eo: tr.dataset.eo, type: tr.dataset.ty });
+    tr.onclick = () => {
+      if (multiTerr && tr.dataset.eo) return setTerritory(tr.dataset.eo);
+      openStatusFilter({ eo: tr.dataset.eo === 'Not assigned' ? '' : tr.dataset.eo, type: tr.dataset.ty });
+    };
   });
 
   // SO chart
@@ -1837,7 +1906,7 @@ function demoData(days) {
   const cities = ['Belgaum', 'Dharwad', 'Haveri', 'Gadag', 'Bagalkot', 'Hubli'];
   let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
   const chargers = Array.from({ length: 78 }, (_, i) => { const eo = Object.keys(eos)[i % 3], fame = i % 3 !== 2;
-    return { name: `Sample Station ${i + 1}`, station: `Sample Station ${i + 1}`, bl_code: String(2006000 + i), eo, so: eos[eo][i % 2], ocpp: `DEMO-${fame ? 60 : 30}-${String(i + 1).padStart(3, '0')}`,
+    return { territory: i < 50 ? "Belgaum Retail T'ry" : "Mangalore Ret T'ry", listed: i < 50, name: `Sample Station ${i + 1}`, station: `Sample Station ${i + 1}`, bl_code: String(2006000 + i), eo, so: eos[eo][i % 2], ocpp: `DEMO-${fame ? 60 : 30}-${String(i + 1).padStart(3, '0')}`,
       city: cities[i % 6], state: 'Karnataka', power: fame ? '60.0 kW' : '30.0 kW', type: fame ? 'FAME' : 'NON FAME', status: 'Offline' }; });
   const n = days * 24, now = Date.now(), times = [], s = {}, online = [], offline = [], log = [];
   const f = d => new Date(d + 5.5 * 36e5).toISOString().replace('T', ' ').slice(0, 19);
