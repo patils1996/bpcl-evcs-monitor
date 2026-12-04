@@ -2,7 +2,7 @@
  * - Never caches Google Apps Script API data (all users always get fresh live sheet data).
  * - Network-first for app shell pages so pushes to GitHub reach every user immediately.
  */
-const SHELL_CACHE = 'evcs-shell-v1';
+const SHELL_CACHE = 'evcs-shell-v2';
 const SHELL_FILES = [
   './',
   './index.html',

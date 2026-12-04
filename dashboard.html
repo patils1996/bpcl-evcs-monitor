@@ -51,17 +51,20 @@ button,input,select,textarea{font:inherit;color:inherit}
 .btn-side.install-btn{border-color:var(--o);background:rgba(249,115,22,.16);color:#fed7aa}
 .btn-side.install-btn:hover{background:var(--o);color:#fff}
 .live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--g);margin-right:6px;box-shadow:0 0 0 3px rgba(16,185,129,.25)}
-.terr-pick{padding:0 8px 16px}
-.terr-pick label{display:block;color:#a8a29e;font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin-bottom:5px}
-.terr-pick select{width:100%;padding:9px 10px;border-radius:10px;border:1px solid #57534e;background:#292524;color:#fff;font-weight:600}
-.terr-pick select:focus{outline:2px solid var(--o)}
-.terr-chip{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:var(--o-bg);color:var(--o2);font-size:12px;font-weight:700;vertical-align:middle}
-
 /* ---------- main ---------- */
 .main{padding:26px 30px 40px;min-width:0}
-.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:20px;flex-wrap:wrap}
 .top h1{font-family:var(--fd);font-size:24px;font-weight:800;letter-spacing:-.02em}
 .top p{color:var(--ink2);margin-top:2px}
+.top-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:100%}
+.terr-ctrl{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--bd);border-radius:11px;padding:5px 10px 5px 11px;box-shadow:0 1px 3px rgba(15,23,42,.04);transition:border-color .15s,background .15s,box-shadow .15s;min-width:0;max-width:100%}
+.terr-ctrl:hover{border-color:var(--o)}
+.terr-ctrl:focus-within{border-color:var(--o);box-shadow:0 0 0 3px var(--o-bd)}
+.terr-ctrl.is-filtered{background:var(--o-bg);border-color:var(--o)}
+.terr-ico{color:var(--o);display:grid;place-items:center;flex:none}
+.terr-lbl{font-size:11.5px;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+.terr-sel{border:0;background:transparent;font-weight:700;font-size:13.5px;color:var(--ink);padding:3px 2px 3px 0;cursor:pointer;max-width:240px;min-width:0;outline:none;text-overflow:ellipsis}
+.terr-ctrl.is-filtered .terr-sel,.terr-ctrl.is-filtered .terr-lbl{color:var(--o2)}
 .alert{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;border-radius:12px;padding:12px 14px;margin-bottom:16px;display:none}
 .alert.show{display:block}
 .demo{background:#fefce8;border-color:#fde68a;color:#854d0e}
@@ -82,7 +85,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .kpi-link{cursor:pointer}.kpi-link:hover{text-decoration:underline}
 .bar{height:6px;border-radius:6px;background:var(--r-bg);overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--g);border-radius:6px}
 .row2{grid-template-columns:2fr 1fr;margin-top:16px}
-.row3{grid-template-columns:1.05fr 1.45fr .95fr;margin-top:16px}
+.row3{grid-template-columns:minmax(0,1.2fr) minmax(0,1.35fr) minmax(0,.95fr);margin-top:16px}
 .chart-box{position:relative;height:260px}
 .card.fill{display:flex;flex-direction:column}.card.fill .chart-box{flex:1;min-height:260px;height:auto}
 .chart-sm{position:relative;height:220px}
@@ -110,8 +113,8 @@ td{padding:9px 10px;border-bottom:1px solid #f1f0ee;vertical-align:middle}
 tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
 .num{text-align:right;font-variant-numeric:tabular-nums}
 .tbl-wrap{overflow:auto;max-height:640px;border:1px solid var(--bd);border-radius:12px;background:#fff}
-.mini td,.mini th{padding:7px 6px}
-.mini td:first-child{white-space:nowrap}
+.mini td,.mini th{padding:6px 5px;font-size:13px}
+.mini td:first-child{white-space:normal;line-height:1.25}
 .tot td{font-weight:700;background:var(--o-bg)}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap}
 .pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
@@ -264,9 +267,6 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   .kpis.s5{grid-template-columns:repeat(3,minmax(0,1fr))}
   .site-pick{min-width:0;width:100%}
-  .terr-pick{padding:0;min-width:0;max-width:210px;flex:0 1 auto}
-  .terr-pick label{display:none}
-  .terr-pick select{padding:6px 9px;font-size:12.5px}
 
   /* Mobile side filter drawer & right-edge vertical handle */
   .f-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:46;display:block;opacity:0;pointer-events:none;transition:opacity .22s ease}
@@ -291,20 +291,21 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
   .filter-fab .fab-cnt{min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--o);color:#fff;font-family:var(--fd);font-weight:800;font-size:11.5px;display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
 }
 @media (max-width:720px){
-  .side{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-auto-rows:auto;align-items:center;column-gap:8px;row-gap:7px;padding:9px 12px;padding-top:calc(9px + env(safe-area-inset-top))}
+  .side{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:auto auto;align-items:center;column-gap:8px;row-gap:7px;padding:9px 12px;padding-top:calc(9px + env(safe-area-inset-top))}
   .brand{grid-column:1;grid-row:1;padding:0;min-width:0}
   .side-foot{display:contents}
   #installSideBtn{grid-column:2;grid-row:1;padding:6px 10px;font-size:12px;min-height:34px}
   #refreshBtn{grid-column:3;grid-row:1;padding:6px 10px;font-size:12px;min-height:34px}
-  .terr-pick{grid-column:1/-1;max-width:none;width:100%;padding:0}
-  .terr-pick select{width:100%;padding:7px 10px;font-size:14px;border-radius:9px}
-  .upd-wrap{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:6px;border-top:1px solid #332e2a;font-size:11.5px;text-align:left;min-width:0;flex-wrap:wrap}
+  .upd-wrap{grid-column:1/-1;grid-row:2;display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:6px;border-top:1px solid #332e2a;font-size:11.5px;text-align:left;min-width:0;flex-wrap:wrap}
   .upd-main{display:inline-flex;align-items:center;gap:5px;min-width:0}
   #syncNote{max-width:none;margin-top:0;font-size:11px;margin-left:auto}
 }
 @media (max-width:640px){
   .main{padding:14px 12px calc(82px + env(safe-area-inset-bottom))}
-  .top{gap:10px;margin-bottom:14px;align-items:flex-start}
+  .top{flex-direction:column;align-items:stretch;gap:10px;margin-bottom:14px}
+  .top-acts{justify-content:flex-start;width:100%}
+  .terr-ctrl{flex:1 1 100%;width:100%;padding:6px 10px}
+  .terr-sel{flex:1;width:100%;max-width:none;font-size:15px}
   .top h1{font-size:21px}
   .top p{font-size:13px}
   .sec-title{margin:20px 0 10px;flex-wrap:wrap}
@@ -367,7 +368,6 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
       <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div>
       <div><b>BPCL EVCS Monitor</b><small id="brandSub">Belgaum Retail Territory</small></div>
     </div>
-    <div class="terr-pick hidden"><label for="terrSel">Territory</label><select id="terrSel"><option value="">All territories</option></select></div>
     <nav class="nav">
       <button data-page="dashboard" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span class="lbl-full">Dashboard</span><span class="lbl-mob">Home</span></button>
       <button data-page="status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1.2" fill="currentColor"/><circle cx="3.5" cy="12" r="1.2" fill="currentColor"/><circle cx="3.5" cy="18" r="1.2" fill="currentColor"/></svg><span class="lbl-full">Chargers Status List</span><span class="lbl-mob">Status</span></button>
@@ -390,21 +390,22 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
 
     <!-- ===================== DASHBOARD ===================== -->
     <section class="page active" id="page-dashboard">
-      <div class="top"><div><h1>Dashboard</h1><p>Live charger availability, charging sessions and complaints from CSMS, updated every hour</p></div></div>
+      <div class="top"><div><h1>Dashboard</h1><p>Live charger availability, charging sessions and complaints from CSMS, updated every hour</p></div>
+        <div class="top-acts"><div class="terr-ctrl hidden" data-terr-host="main"></div></div></div>
       <div class="grid kpis">
         <div class="card kpi click" id="cardTotal" title="View all chargers"><div class="lbl">Total chargers</div><div class="val" id="kTotal">–</div><div class="sub" id="kTotalSub">&nbsp;</div></div>
         <div class="card kpi on click" id="cardOn" title="View online chargers"><div class="lbl">Online</div><div class="val" id="kOn">–</div><div class="sub" id="kOnSub">&nbsp;</div></div>
         <div class="card kpi off click" id="cardOff" title="View offline chargers"><div class="lbl">Offline</div><div class="val" id="kOff">–</div><div class="sub" id="kOffSub">&nbsp;</div></div>
         <div class="card kpi acc click" id="cardPct" title="View hourly availability grid"><div class="lbl">Live availability</div><div class="val" id="kPct">–</div><div class="bar"><i id="kPctBar" style="width:0"></i></div></div>
         <div class="card kpi click" id="cardFame" title="View FAME (60 kW) chargers"><div class="lbl">FAME (60 kW)</div><div class="val" id="kFame">–</div><div class="sub" id="kFameSub">&nbsp;</div></div>
-        <div class="card kpi click" id="cardNon" title="View NON FAME (30 kW) chargers"><div class="lbl">NON FAME (30 kW)</div><div class="val" id="kNon">–</div><div class="sub" id="kNonSub">&nbsp;</div></div>
+        <div class="card kpi click" id="cardNon" title="View NON FAME (30 kW) chargers"><div class="lbl" id="kNonLbl">NON FAME (30 kW)</div><div class="val" id="kNon">–</div><div class="sub" id="kNonSub">&nbsp;</div></div>
       </div>
 
       <div class="grid row3" style="margin-top:16px">
         <div class="card"><h3>Territory EO</h3>
           <div class="mini-wrap"><table class="mini"><thead><tr><th>EO</th><th class="num">Offline</th><th class="num">Online</th><th class="num">Total</th><th class="num">Avail.</th></tr></thead><tbody id="eoTable"></tbody></table></div>
-          <h3 style="margin-top:18px">60 kW FAME chargers</h3>
-          <div class="mini-wrap"><table class="mini"><thead><tr><th>EO</th><th class="num">Offline</th><th class="num">Online</th><th class="num">Total</th><th class="num">Avail.</th></tr></thead><tbody id="fameTable"></tbody></table></div>
+          <h3 id="fameSecHead" style="margin-top:18px">60 kW FAME chargers</h3>
+          <div id="fameSecWrap" class="mini-wrap"><table class="mini"><thead><tr><th>EO</th><th class="num">Offline</th><th class="num">Online</th><th class="num">Total</th><th class="num">Avail.</th></tr></thead><tbody id="fameTable"></tbody></table></div>
         </div>
         <div class="card fill"><h3>Sales Officers <small><span style="color:var(--g)">●</span> Online &nbsp;<span style="color:var(--r)">●</span> Offline</small></h3><div id="soChartBox" style="flex:1;display:flex;align-items:center"></div></div>
         <div class="card"><h3>Recent status changes <small><a href="#" id="seeAllEvents" style="color:var(--o2)">View history →</a></small></h3><div id="recentEvents"></div></div>
@@ -433,7 +434,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
     <!-- ===================== STATUS LIST ===================== -->
     <section class="page" id="page-status">
       <div class="top"><div><h1>Chargers Status List</h1><p>Present status of every charger, with how long it has been in that state</p></div>
-        <div style="display:flex;gap:8px;align-items:center"><button type="button" class="btn hidden" id="statusBackBtn">← Back</button><button class="btn pri" id="exportStatus">⬇ Export Excel</button></div></div>
+        <div class="top-acts"><div class="terr-ctrl hidden" data-terr-host></div><button type="button" class="btn hidden" id="statusBackBtn">← Back</button><button class="btn pri" id="exportStatus">⬇ Export Excel</button></div></div>
       <div class="filters">
         <input type="search" id="fSearch" placeholder="Search station, OCPP ID, BL code, city…">
         <div class="f-drawer" id="fDrawer-status" role="dialog" aria-label="Chargers Status Filters">
@@ -461,7 +462,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
     <!-- ===================== HISTORY ===================== -->
     <section class="page" id="page-history">
       <div class="top"><div><h1>Chargers History</h1><p>Hourly log of when each charger came online and went offline</p></div>
-        <button class="btn pri" id="exportHist">⬇ Export Excel</button></div>
+        <div class="top-acts"><div class="terr-ctrl hidden" data-terr-host></div><button class="btn pri" id="exportHist">⬇ Export Excel</button></div></div>
       <div class="filters">
         <button type="button" class="btn hidden" id="hBackBtn" title="Go back">← Back</button>
         <div class="site-pick" id="hPick">
@@ -537,7 +538,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
     <!-- ===================== SESSIONS ===================== -->
     <section class="page" id="page-sessions">
       <div class="top"><div><h1>Charging Sessions</h1><p>Sessions from CSMS (Billings &amp; Payments → Charging Sessions), synced every hour</p></div>
-        <div style="display:flex;gap:8px;align-items:center"><button type="button" class="btn hidden" id="sessBackBtn">← Back</button><button class="btn pri" id="exportSess">⬇ Export Excel</button></div></div>
+        <div class="top-acts"><div class="terr-ctrl hidden" data-terr-host></div><button type="button" class="btn hidden" id="sessBackBtn">← Back</button><button class="btn pri" id="exportSess">⬇ Export Excel</button></div></div>
       <div class="filters">
         <input type="search" id="sSearch" placeholder="Search booking ID, station, charger…">
         <div class="seg" id="sRange"><button data-d="1" class="active">Today</button><button data-d="3">3 Days</button><button data-d="7">7 Days</button><button data-d="30">30 Days</button><button data-d="60">60 Days</button><button data-d="90">90 Days</button><button data-d="custom">📅 Custom</button></div>
@@ -586,7 +587,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--o-bg)}
     <!-- ===================== COMPLAINTS ===================== -->
     <section class="page" id="page-complaints">
       <div class="top"><div><h1>Complaint Management</h1><p>Complaints on your chargers from CSMS (read twice a day, 09:00 &amp; 18:00) and complaints logged in this app</p></div>
-        <div style="display:flex;gap:8px;align-items:center"><button type="button" class="btn hidden" id="compBackBtn">← Back</button><button class="btn" id="logCompBtn">＋ Log complaint</button><button class="btn pri" id="exportComp">⬇ Export Excel</button></div></div>
+        <div class="top-acts"><div class="terr-ctrl hidden" data-terr-host></div><button type="button" class="btn hidden" id="compBackBtn">← Back</button><button class="btn" id="logCompBtn">＋ Log complaint</button><button class="btn pri" id="exportComp">⬇ Export Excel</button></div></div>
       <div class="filters">
         <input type="search" id="cSearch" placeholder="Search complaint ID, station, OCPP ID, sub type…">
         <div class="f-drawer" id="fDrawer-complaints" role="dialog" aria-label="Complaint Filters">
@@ -868,6 +869,7 @@ function prepare(d) {
     c.i = i;
     c.on = String(c.status).toLowerCase() === 'online';
     c.type = c.type || '–';
+    c.territory = String(c.territory || '').trim();
     const s = h.s[c.ocpp] || '';
     c.hs = s;
     c.up24 = uptimeSince(s, h.dates, nowMs() - 864e5);
@@ -911,8 +913,13 @@ function periods(s, dates) {
 }
 
 /* ---------------- territory filter ---------------- */
+const TERR_PIN_SVG = '<span class="terr-ico" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s7-5.7 7-12a7 7 0 1 0-14 0c0 6.3 7 12 7 12Z"/><circle cx="12" cy="10" r="2.5"/></svg></span>';
+document.querySelectorAll('[data-terr-host]').forEach(host => {
+  const isMain = host.dataset.terrHost === 'main';
+  host.innerHTML = `${TERR_PIN_SVG}<span class="terr-lbl">Territory</span><select ${isMain ? 'id="terrSel" ' : ''}class="terr-sel" data-terr aria-label="Filter by territory"><option value="">All territories</option></select>`;
+});
 S.terr = (() => { try { return localStorage.getItem('evcs_terr') || ''; } catch (_) { return ''; } })();
-function territoriesOf(d) { const m = {}; (d?.chargers || []).forEach(c => { const t = c.territory || ''; if (t) m[t] = (m[t] || 0) + 1; }); return m; }
+function territoriesOf(d) { const m = {}; (d?.chargers || []).forEach(c => { const t = String(c.territory || '').trim(); if (t) m[t] = (m[t] || 0) + 1; }); return m; }
 /** Same data, limited to one territory (or everything when no territory is chosen). */
 function viewFor(full) {
   const terrs = territoriesOf(full);
@@ -935,10 +942,15 @@ function viewFor(full) {
 }
 function fillTerritories() {
   const src = S.full || S.data, terrs = territoriesOf(src), names = Object.keys(terrs).sort((a, b) => a.localeCompare(b));
-  const sel = $('terrSel');
-  sel.innerHTML = `<option value="">All territories (${src.chargers.length})</option>` + names.map(t => `<option value="${esc(t)}">${esc(t)} (${terrs[t]})</option>`).join('');
-  sel.value = S.terr;
-  sel.closest('.terr-pick').classList.toggle('hidden', names.length < 2);
+  const opts = `<option value="">All territories (${src.chargers.length})</option>` + names.map(t => `<option value="${esc(t)}">${esc(t)} (${terrs[t]})</option>`).join('');
+  document.querySelectorAll('[data-terr-host]').forEach(host => {
+    host.classList.toggle('hidden', names.length < 2);
+    host.classList.toggle('is-filtered', !!S.terr);
+  });
+  document.querySelectorAll('select[data-terr]').forEach(sel => {
+    sel.innerHTML = opts;
+    sel.value = S.terr;
+  });
   $('brandSub').textContent = S.terr || (names.length === 1 ? names[0] : names.length ? `${names.length} territories` : 'Belgaum Retail Territory');
 }
 function setTerritory(t) {
@@ -946,12 +958,15 @@ function setTerritory(t) {
   try { localStorage.setItem('evcs_terr', S.terr); } catch (_) {}
   if (!S.full) return;
   S.data = viewFor(S.full);
-  if (S.selectedOcpp && !selectedCharger()) S.selectedOcpp = '';
+  const hasOcpp = oc => !!oc && S.data.chargers.some(c => c.ocpp === oc);
+  if (S.selectedOcpp && !hasOcpp(S.selectedOcpp)) S.selectedOcpp = '';
+  if (S.compOcpp && !hasOcpp(S.compOcpp)) S.compOcpp = '';
+  S.backStack = S.backStack.map(item => (item.ocpp && !hasOcpp(item.ocpp) ? { ...item, ocpp: '' } : item));
   renderAll();
   syncRangeButtons();
   syncFilterFab();
 }
-$('terrSel').onchange = e => setTerritory(e.target.value);
+document.querySelectorAll('select[data-terr]').forEach(sel => { sel.onchange = e => setTerritory(e.target.value); });
 
 /* ---------------- render ---------------- */
 function renderAll() {
@@ -992,12 +1007,15 @@ function renderDashboard() {
   const nonType = uniq(nonList.map(c => c.type))[0] || 'NON FAME';
   const fame = counts(fameList), non = counts(nonList);
   const nT = Object.keys(territoriesOf(S.data)).length;
-  $('kTotal').textContent = a.total; $('kTotalSub').textContent = (nT > 1 ? `${nT} territories · ` : '') + `${uniq(ch.map(c => c.eo)).length} EOs · ${uniq(ch.map(c => c.so)).length} SOs`;
+  const nEo = uniq(ch.map(c => c.eo)).length, nSo = uniq(ch.map(c => c.so)).length, nCity = uniq(ch.map(c => c.city)).length;
+  $('kTotal').textContent = a.total;
+  $('kTotalSub').textContent = nT > 1 ? `${nT} territories · ${nEo} EOs · ${nSo} SOs` : (nEo || nSo) ? `${nEo} EOs · ${nSo} SOs` : `${nCity} cities`;
   $('kOn').textContent = a.on; $('kOnSub').textContent = pct(a.on, a.total) + '% of chargers';
   $('kOff').textContent = a.off; $('kOffSub').textContent = pct(a.off, a.total) + '% of chargers';
   $('kPct').textContent = pct(a.on, a.total) + '%'; $('kPctBar').style.width = pct(a.on, a.total) + '%';
   $('kFame').textContent = fame.total;
   $('kFameSub').innerHTML = `<span class="kpi-link" data-st="Online" style="color:var(--g)">${fame.on} on</span> · <span class="kpi-link" data-st="Offline" style="color:var(--r)">${fame.off} off</span>`;
+  $('kNonLbl').textContent = nonType === 'NON FAME' ? 'NON FAME (30 kW)' : 'Other / Non-FAME';
   $('kNon').textContent = non.total;
   $('kNonSub').innerHTML = `<span class="kpi-link" data-st="Online" style="color:var(--g)">${non.on} on</span> · <span class="kpi-link" data-st="Offline" style="color:var(--r)">${non.off} off</span>`;
 
@@ -1028,6 +1046,9 @@ function renderDashboard() {
       return `<tr class="click" data-eo="${esc(eo)}" data-ty="${esc(typeFilter || '')}"><td>${esc(eo)}</td><td class="num" style="color:var(--r)">${k.off}</td><td class="num" style="color:var(--g)">${k.on}</td><td class="num">${k.total}</td><td class="num">${pct(k.on, k.total)}%</td></tr>`; }).join('');
     return rows + `<tr class="tot click" data-eo="" data-ty="${esc(typeFilter || '')}"><td>Grand Total</td><td class="num">${T.off}</td><td class="num">${T.on}</td><td class="num">${T.total}</td><td class="num">${pct(T.on, T.total)}%</td></tr>`; };
   $('eoTable').innerHTML = eoRows(ch, '');
+  const hideFameTbl = !multiTerr && !fameList.length;
+  $('fameSecHead').classList.toggle('hidden', hideFameTbl);
+  $('fameSecWrap').classList.toggle('hidden', hideFameTbl);
   $('fameTable').innerHTML = eoRows(ch.filter(c => c.type.toUpperCase() === 'FAME'), fameType);
   document.querySelectorAll('#eoTable tr[data-eo], #fameTable tr[data-eo]').forEach(tr => {
     tr.onclick = () => {
@@ -1100,12 +1121,13 @@ function renderDashSessions() {
   const max = topRows[0]?.kwh || 1;
   $('topChargers').innerHTML = topRows.length ? `<div class="top-grid">` + topRows.map((r, idx) => {
     const c = r.c;
+    const meta = [`${r.doneN} ${r.doneN === 1 ? 'session' : 'sessions'}`, c.eo, c.city].filter(Boolean).join(' · ');
     return `<div class="top-item" onclick="openHistory(${c.i})"><span class="top-rk ${idx < 3 ? 'top3' : ''}">${idx + 1}</span>` +
       `<div class="top-main"><div style="display:flex;justify-content:space-between;gap:8px"><span class="strong" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.station)}</span><span class="strong nw">${nf(r.kwh)} kWh</span></div>` +
       `<div class="bar" style="background:#f1f0ee;margin-top:6px"><i style="width:${r.kwh / max * 100}%;background:var(--o)"></i></div>` +
-      `<div class="muted small" style="margin-top:4px">${r.doneN} ${r.doneN === 1 ? 'session' : 'sessions'} · ${esc(c.eo)} · ${esc(c.city)}</div></div></div>`;
+      `<div class="muted small" style="margin-top:4px">${esc(meta)}</div></div></div>`;
   }).join('') + `</div>`
-    : '<div class="empty">Sessions appear after the extension\'s first sync.</div>';
+    : `<div class="empty">${S.data.sess.length ? 'No completed charging sessions in this period for the selected filter.' : (S.terr ? 'No sessions found for this territory.' : 'Sessions appear after the extension\'s first sync.')}</div>`;
 }
 
 function statusFiltered() {
@@ -1367,8 +1389,8 @@ function sessFiltered() {
 }
 function renderSessions() {
   const sm = S.data.sessionSummary;
-  $('csmsStrip').classList.toggle('hidden', !sm);
-  if (sm) {
+  $('csmsStrip').classList.toggle('hidden', !sm || !!S.terr);
+  if (sm && !S.terr) {
     $('cmAll').textContent = nf(sm.all); $('cmDone').textContent = nf(sm.completed); $('cmOn').textContent = nf(sm.ongoing);
     $('cmFail').textContent = nf(sm.failed); $('cmUnits').textContent = nf(sm.units); $('cmRev').textContent = '₹' + nf(sm.revenue);
     $('csmsRange').textContent = `${sm.range || 'this month'} · as shown on CSMS at ${fmtT(sm.synced)}`;
